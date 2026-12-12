@@ -1,4 +1,5 @@
 import Foundation
+import WidgetKit
 
 // MARK: - 物种
 
@@ -140,6 +141,43 @@ struct PetState: Codable {
 
     /// 用户自己画的像素宠物；有值时优先于内置款式
     var customSprite: PetSprite?
+
+    // MARK: v2 照料系统
+
+    /// 步数兑换的积分，用来买食物
+    var coins: Int = 0
+    /// 食物库存：FoodItem.id -> 数量
+    var foodStock: [String: Int] = [:]
+    /// 天气 / 照料带来的额外成长天
+    var growthBoost: Double = 0
+    /// 最近一次领到天气成长加成的日期
+    var boostDay: Date?
+    /// 猫砂脏度 0...1
+    var litterDirty: Double = 0.30
+    /// 身上脏度累积（步数驱动）
+    var dirtAccum: Double = 0
+    /// 洗澡进度 0...1（拖动淋浴时累加）
+    var bathProgress: Double = 0
+
+    var lastFedAt: Date?
+    var lastBathAt: Date?
+    var totalFed: Int = 0
+    var totalPetted: Int = 0
+    /// 累计睡着的时长（小时），用于精力恢复
+    var sleepHours: Double = 0
+    /// 最近一次结算睡眠的时间
+    var lastSleepAt: Date?
+}
+
+// MARK: - 别名
+
+extension PetState {
+
+    /// 旧代码沿用的名字，统一指向 customSprite
+    var sprite: PetSprite? {
+        get { customSprite }
+        set { customSprite = newValue }
+    }
 }
 
 // MARK: - 新建
@@ -191,9 +229,9 @@ extension PetState {
         PetStage.stage(forDays: growthDays)
     }
 
-    /// 成长天数 = 陪伴天数 + 步数加成（4000 步 ≈ 1 天，最多加成 20 天）
+    /// 成长天数 = 陪伴天数 + 步数加成（4000 步 ≈ 1 天，最多加成 20 天）+ 天气/照料加成
     var growthDays: Double {
-        ageDays + min(20, Double(totalSteps) / 4000.0)
+        ageDays + min(20, Double(totalSteps) / 4000.0) + growthBoost
     }
 
     var stepBonusDays: Double {
@@ -251,12 +289,24 @@ extension PetState {
         let sleepFactor = isSleeping ? 0.40 : 1.00
         let ageFactor = stage == .elder ? 1.25 : 1.0
 
+        // 猫砂没铲会加速变脏、掉心情
+        let litterFactor = litterDirty > 0.72 ? 1.45 : 1.0
+
         hunger -= 0.13 * hours * sleepFactor * ageFactor
-        happiness -= 0.10 * hours * sleepFactor
-        hygiene -= 0.085 * hours * sleepFactor
+        happiness -= 0.10 * hours * sleepFactor * litterFactor
+        hygiene -= 0.085 * hours * sleepFactor * litterFactor
+
+        litterDirty = min(1, litterDirty + 0.045 * hours * litterFactor)
+        dirtAccum += 0.05 * hours
+
+        if hunger <= 0.02 {
+            // 饿肚子会伤体质
+            vitality -= 0.035 * hours
+        }
 
         if isSleeping {
-            energy += 0.32 * hours
+            energy += 0.30 * hours
+            sleepHours += hours
         } else {
             energy -= 0.075 * hours
         }
@@ -290,7 +340,7 @@ extension PetState {
         if vitality <= 0.001 {
             isAlive = false
             diedAt = now
-            deathCause = "身体太虚弱，撑不住了"
+            deathCause = hunger < 0.12 ? "太久没吃东西，饿坏了" : "身体太虚弱，撑不住了"
             isSleeping = false
             return
         }
@@ -393,6 +443,17 @@ extension PetState {
             stepsToday = steps
             changed = true
 
+            // 步数换积分（每 250 步 1 分）
+            let earned = delta / 250
+            if earned > 0 {
+                coins += earned
+            }
+
+            // 走动会产生脏污
+            dirtAccum += Double(delta) / 900.0
+            let dirtPenalty = min(0.10, Double(delta) / 40000.0)
+            hygiene = max(0, hygiene - dirtPenalty)
+
             // 每 1000 步给一次小奖励，每天最多 3 次
             let tiers = steps / 1000
             if tiers > stepsRewardedTiers {
@@ -422,3 +483,196 @@ extension PetState {
         UserDefaults.standard.set(data, forKey: PetState.storageKey)
     }
 }
+
+// MARK: - 食物图鉴
+
+struct FoodItem: Identifiable, Hashable {
+    let id: String
+    let name: String
+    let icon: String
+    let price: Int
+    let hunger: Double
+    let happiness: Double
+    let vitality: Double
+
+    static let all: [FoodItem] = [
+        FoodItem(id: "kibble", name: "猫粮", icon: "takeoutbag.and.cup.and.straw.fill", price: 8, hunger: 0.16, happiness: 0.01, vitality: 0.0),
+        FoodItem(id: "can", name: "罐头", icon: "cylinder.fill", price: 20, hunger: 0.30, happiness: 0.07, vitality: 0.01),
+        FoodItem(id: "fish", name: "小鱼干", icon: "fish.fill", price: 14, hunger: 0.22, happiness: 0.09, vitality: 0.0),
+        FoodItem(id: "milk", name: "羊奶", icon: "cup.and.saucer.fill", price: 12, hunger: 0.14, happiness: 0.05, vitality: 0.01),
+        FoodItem(id: "paste", name: "营养膏", icon: "cross.vial.fill", price: 32, hunger: 0.10, happiness: 0.04, vitality: 0.12)
+    ]
+
+    static func find(_ id: String) -> FoodItem? {
+        all.first { $0.id == id }
+    }
+}
+
+// MARK: - v2 照料与成长
+
+extension PetState {
+
+    /// 当前阶段的进度 0...1（用于成长进度条）
+    var stageProgress: Double {
+        let starts: [Double] = [0, 1, 3, 15, 24]
+        let index = PetStage.allCases.firstIndex(of: stage) ?? 0
+        let start = starts[min(index, starts.count - 1)]
+        let end = index + 1 < starts.count ? starts[index + 1] : lifespanDays
+        guard end > start else { return 1 }
+        return min(1, max(0, (growthDays - start) / (end - start)))
+    }
+
+    var stageProgressText: String {
+        guard let next = daysToNextStage else { return "已经是最后的阶段" }
+        return "距离下一阶段还差 \(String(format: "%.1f", next)) 成长天"
+    }
+
+    /// 库存总数
+    var foodCount: Int {
+        foodStock.values.reduce(0, +)
+    }
+
+    func stock(of id: String) -> Int {
+        foodStock[id] ?? 0
+    }
+
+    // MARK: 商店
+
+    @discardableResult
+    mutating func buy(_ item: FoodItem, count: Int = 1) -> Bool {
+        let cost = item.price * count
+        guard coins >= cost else { return false }
+        coins -= cost
+        foodStock[item.id, default: 0] += count
+        return true
+    }
+
+    // MARK: 喂食（要消耗库存）
+
+    /// 返回是否真的吃到东西
+    @discardableResult
+    mutating func eat(_ item: FoodItem) -> Bool {
+        guard stock(of: item.id) > 0 else { return false }
+        foodStock[item.id] = max(0, stock(of: item.id) - 1)
+        hunger = min(1, hunger + item.hunger)
+        happiness = min(1, happiness + item.happiness)
+        vitality = min(1, vitality + item.vitality)
+        hygiene = max(0, hygiene - 0.02)
+        weight = min(30, weight + 0.12)
+        careCount += 1
+        totalFed += 1
+        lastFedAt = Date()
+        return true
+    }
+
+    // MARK: 抚摸
+
+    mutating func petStroke(_ amount: Double = 0.02) {
+        happiness = min(1, happiness + amount)
+        energy = max(0, energy - amount * 0.15)
+        totalPetted += 1
+        if totalPetted % 10 == 0 {
+            careCount += 1
+        }
+    }
+
+    // MARK: 洗澡
+
+    mutating func addBath(_ amount: Double) -> Bool {
+        bathProgress = min(1, bathProgress + amount)
+        if bathProgress >= 1 {
+            bathProgress = 0
+            hygiene = 1
+            dirtAccum = 0
+            happiness = min(1, happiness + 0.12)
+            vitality = min(1, vitality + 0.02)
+            lastBathAt = Date()
+            careCount += 1
+            return true
+        }
+        return false
+    }
+
+    // MARK: 猫砂
+
+    mutating func scoopLitter() {
+        litterDirty = 0
+        happiness = min(1, happiness + 0.06)
+        careCount += 1
+    }
+
+    // MARK: 睡眠结算（用夜间未使用 App 的时长近似）
+
+    mutating func addSleep(hours: Double) {
+        guard hours > 0 else { return }
+        let capped = min(hours, 10)
+        sleepHours += capped
+        energy = min(1, energy + capped * 0.11)
+        vitality = min(1, vitality + capped * 0.004)
+        hunger = max(0, hunger - capped * 0.02)
+    }
+
+    // MARK: 天气带来成长加成（每天一次）
+
+    mutating func applyWeatherBonus(code: Int, now: Date = Date()) {
+        let calendar = Calendar.current
+        if let last = boostDay, calendar.isDate(last, inSameDayAs: now) { return }
+        boostDay = now
+
+        switch code {
+        case 0, 1:
+            growthBoost += 0.06          // 晴天：晒太阳能长大
+            happiness = min(1, happiness + 0.03)
+        case 2, 3:
+            growthBoost += 0.04
+        case 51, 53, 55, 61, 63, 65, 80, 81, 82:
+            growthBoost += 0.02
+        case 71, 73, 75, 77, 85, 86:
+            growthBoost += 0.02
+            happiness = min(1, happiness + 0.02)
+        default:
+            growthBoost += 0.02
+        }
+    }
+
+    /// 身上脏不脏（0 干净 ... 1 很脏）
+    var dirtLevel: Double {
+        min(1, max(1 - hygiene, dirtAccum * 0.5))
+    }
+
+    /// 灵动岛「快捷喂食」：吃掉库存里最便宜的一份
+    @discardableResult
+    mutating func quickFeed() -> Bool {
+        guard let item = FoodItem.all.first(where: { stock(of: $0.id) > 0 }) else { return false }
+        return eat(item)
+    }
+}
+
+// MARK: - 与桌面小组件共享数据（需要 App Group；没有时自动降级）
+
+enum PetWidgetBridge {
+
+    static let suiteName = "group.com.example.petpal"
+    static let key = "petpal.widget.snapshot"
+
+    /// 免费个人签名没有 App Group，这里先判断容器是否存在，避免无效写入
+    static var isAvailable: Bool {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: suiteName) != nil
+    }
+
+    static func save(_ pet: PetState) {
+        guard isAvailable, let data = try? JSONEncoder().encode(pet) else { return }
+        if let suite = UserDefaults(suiteName: suiteName) {
+            suite.set(data, forKey: key)
+        }
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    static func load() -> PetState? {
+        guard isAvailable,
+              let suite = UserDefaults(suiteName: suiteName),
+              let data = suite.data(forKey: key) else { return nil }
+        return try? JSONDecoder().decode(PetState.self, from: data)
+    }
+}
+

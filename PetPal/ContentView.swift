@@ -12,8 +12,15 @@ struct ContentView: View {
     @State private var showRename = false
     @State private var showEditor = false
     @State private var showFamily = false
+    @State private var showFeed = false
+    @State private var showShop = false
+    @State private var showBath = false
+    @State private var showLitter = false
     @State private var draftName = ""
     @State private var liveActive = false
+    @State private var liveNote = ""
+    @State private var notifNote = ""
+    @State private var didEnterBackground = false
 
     private let ticker = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
@@ -21,7 +28,7 @@ struct ContentView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let petSide = min(280, max(160, geo.size.height * 0.30))
+            let petSide = min(250, max(150, geo.size.height * 0.26))
 
             ZStack {
                 background
@@ -29,6 +36,7 @@ struct ContentView: View {
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 9) {
                         header
+                        GrowthCard(pet: store.pet)
                         petArea(side: petSide)
                         infoCard
                         statsCard
@@ -40,7 +48,7 @@ struct ContentView: View {
                     }
                     .padding(.horizontal, 16)
                     .padding(.top, 4)
-                    .padding(.bottom, 16)
+                    .padding(.bottom, 18)
                 }
             }
             .overlay {
@@ -63,21 +71,37 @@ struct ContentView: View {
                 weather.refresh()
                 LiveActivityManager.shared.startIfNeeded()
                 PetNotifier.shared.requestPermission()
+                PetNotifier.shared.scheduleReminders()
             }
-            liveActive = LiveActivityManager.shared.userEnabled
+            refreshLiveNote()
+            PetNotifier.shared.authorizationStatus { notifNote = $0 }
         }
         .onReceive(ticker) { _ in
             store.tick()
             randomBlink()
         }
+        .onChange(of: weather.snapshot?.updatedAt) { _, _ in
+            if let snapshot = weather.snapshot {
+                store.registerWeather(snapshot)
+            }
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
+                if didEnterBackground {
+                    store.markForeground()
+                    didEnterBackground = false
+                }
                 store.tick()
                 store.refreshSteps()
                 LiveActivityManager.shared.startIfNeeded()
+                refreshLiveNote()
+                PetNotifier.shared.scheduleReminders()
                 if Date().timeIntervalSince(weather.snapshot?.updatedAt ?? .distantPast) > 600 {
                     weather.refresh()
                 }
+            } else if phase == .background {
+                didEnterBackground = true
+                store.markBackground()
             } else {
                 store.saveNow()
             }
@@ -87,12 +111,12 @@ struct ContentView: View {
             Button("取消", role: .cancel) { }
             Button("确定") { store.rename(draftName) }
         }
-        .sheet(isPresented: $showEditor) {
-            PetEditorView()
-        }
-        .sheet(isPresented: $showFamily) {
-            FamilyView()
-        }
+        .sheet(isPresented: $showEditor) { PetEditorView() }
+        .sheet(isPresented: $showFamily) { FamilyView() }
+        .sheet(isPresented: $showFeed) { FeedSheetView() }
+        .sheet(isPresented: $showShop) { FoodShopView() }
+        .sheet(isPresented: $showBath) { BathView() }
+        .sheet(isPresented: $showLitter) { LitterView() }
     }
 
     // MARK: 背景
@@ -103,7 +127,7 @@ struct ContentView: View {
 
             RadialGradient(
                 colors: [store.pet.species.patchColor.opacity(0.22), .clear],
-                center: UnitPoint(x: 0.5, y: 0.28),
+                center: UnitPoint(x: 0.5, y: 0.24),
                 startRadius: 10,
                 endRadius: 380
             )
@@ -145,11 +169,32 @@ struct ContentView: View {
 
             Spacer(minLength: 0)
 
+            coinBadge
+
             iconButton("heart.circle.fill") { showFamily = true }
-            iconButton("square.grid.3x3.fill") { showEditor = true }
             menuButton
         }
         .padding(.vertical, 4)
+    }
+
+    private var coinBadge: some View {
+        Button {
+            showShop = true
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "circle.hexagongrid.fill")
+                    .font(.system(size: 10, weight: .bold))
+                Text("\(store.pet.coins)")
+                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+            }
+            .foregroundColor(Color(red: 0.98, green: 0.80, blue: 0.40))
+            .padding(.horizontal, 9)
+            .padding(.vertical, 6)
+            .background(.ultraThinMaterial, in: Capsule())
+            .overlay(Capsule().stroke(Palette.stroke, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
     }
 
     private func iconButton(_ icon: String, action: @escaping () -> Void) -> some View {
@@ -179,6 +224,9 @@ struct ContentView: View {
             }
             Button { showFamily = true } label: {
                 Label("家庭与繁育", systemImage: "heart.circle.fill")
+            }
+            Button { showShop = true } label: {
+                Label("食物商店", systemImage: "cart.fill")
             }
             Button { toggleLive() } label: {
                 Label(liveActive ? "关闭灵动岛常驻" : "在灵动岛常驻", systemImage: "bolt.horizontal.fill")
@@ -220,7 +268,8 @@ struct ContentView: View {
                 mood: store.pet.mood,
                 bob: bob,
                 blink: blink,
-                sprite: store.pet.customSprite
+                sprite: store.pet.customSprite,
+                energy: store.pet.energy
             )
             .frame(width: side, height: side)
 
@@ -234,10 +283,21 @@ struct ContentView: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: side)
+        .overlay(StrokeHeartsView().frame(width: side, height: side))
         .contentShape(Rectangle())
-        .onTapGesture {
-            store.pat()
-        }
+        .gesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { value in
+                    let norm = CGPoint(
+                        x: min(1, max(0, value.location.x / side)),
+                        y: min(1, max(0, 1 - value.location.y / side))
+                    )
+                    store.stroke(at: norm)
+                }
+                .onEnded { _ in
+                    store.endStroke()
+                }
+        )
         .animation(.spring(response: 0.35, dampingFraction: 0.72), value: store.feedback)
     }
 
@@ -262,7 +322,7 @@ struct ContentView: View {
             .transition(.scale(scale: 0.85).combined(with: .opacity))
     }
 
-    // MARK: 天气 + 步数
+    // MARK: 天气 + 步数 + 积分
 
     private var infoCard: some View {
         VStack(spacing: 9) {
@@ -312,7 +372,24 @@ struct ContentView: View {
 
                 Spacer(minLength: 0)
 
-                Text("成长 +\(String(format: "%.1f", store.pet.stepBonusDays)) 天")
+                Text("食物 \(store.pet.foodCount) 份")
+                    .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                    .foregroundColor(Palette.hunger)
+            }
+
+            HStack(spacing: 10) {
+                Image(systemName: "shippingbox.fill")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(Palette.mood)
+                    .frame(width: 24)
+
+                Text("猫砂 \(Int(store.pet.litterDirty * 100))%")
+                    .font(.system(size: 11.5, weight: .bold, design: .rounded))
+                    .foregroundColor(store.pet.litterDirty > 0.7 ? Palette.mood : Palette.text)
+
+                Spacer(minLength: 0)
+
+                Text("清洁 \(Int(store.pet.hygiene * 100))%")
                     .font(.system(size: 10.5, weight: .semibold, design: .rounded))
                     .foregroundColor(Palette.clean)
             }
@@ -350,12 +427,16 @@ struct ContentView: View {
     // MARK: 操作
 
     private var actionRow: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 7) {
             ActionButton(icon: "fork.knife", title: "喂食", tint: Palette.hunger) {
-                store.feed()
+                if store.pet.foodCount > 0 {
+                    showFeed = true
+                } else {
+                    showShop = true
+                }
             }
-            ActionButton(icon: "gamecontroller.fill", title: "玩耍", tint: Palette.mood) {
-                store.play()
+            ActionButton(icon: "hand.tap.fill", title: "摸摸", tint: Palette.mood) {
+                store.pat()
             }
             ActionButton(
                 icon: store.pet.isSleeping ? "sun.max.fill" : "moon.fill",
@@ -364,8 +445,11 @@ struct ContentView: View {
             ) {
                 store.toggleSleep()
             }
-            ActionButton(icon: "drop.fill", title: "清洁", tint: Palette.clean) {
-                store.clean()
+            ActionButton(icon: "shower.fill", title: "洗澡", tint: Palette.clean) {
+                showBath = true
+            }
+            ActionButton(icon: "shippingbox.fill", title: "铲屎", tint: Color(red: 0.85, green: 0.72, blue: 0.52)) {
+                showLitter = true
             }
         }
     }
@@ -395,33 +479,55 @@ struct ContentView: View {
         Button {
             toggleLive()
         } label: {
-            HStack(spacing: 6) {
-                Circle()
-                    .fill(liveActive ? Color.green : Palette.sub)
-                    .frame(width: 6, height: 6)
-                Text(liveActive ? "灵动岛常驻中 · 可直接喂食" : "在灵动岛显示宠物")
-                    .font(.system(size: 11, weight: .semibold, design: .rounded))
-                    .foregroundColor(Palette.sub)
+            VStack(spacing: 3) {
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(liveActive ? Color.green : Palette.sub)
+                        .frame(width: 6, height: 6)
+                    Text(liveActive ? "灵动岛常驻中 · 已开启" : "在灵动岛显示宠物")
+                        .font(.system(size: 11, weight: .semibold, design: .rounded))
+                        .foregroundColor(Palette.sub)
+                }
+                if !liveNote.isEmpty {
+                    Text(liveNote)
+                        .font(.system(size: 9.5, weight: .medium, design: .rounded))
+                        .foregroundColor(Palette.sub.opacity(0.75))
+                        .multilineTextAlignment(.center)
+                }
+                if !notifNote.isEmpty {
+                    Text(notifNote)
+                        .font(.system(size: 9.5, weight: .medium, design: .rounded))
+                        .foregroundColor(Palette.sub.opacity(0.6))
+                }
             }
             .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-            .background(.ultraThinMaterial, in: Capsule())
-            .overlay(Capsule().stroke(Palette.stroke, lineWidth: 1))
+            .padding(.vertical, 8)
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.stroke, lineWidth: 1))
         }
         .buttonStyle(.plain)
     }
 
     // MARK: 动作
 
+    private func refreshLiveNote() {
+        liveNote = LiveActivityManager.shared.statusText
+        liveActive = LiveActivityManager.shared.isRunning && LiveActivityManager.shared.userEnabled
+    }
+
     private func toggleLive() {
         let next = !liveActive
         if next && !LiveActivityManager.shared.systemAllows {
             liveActive = false
+            liveNote = "系统未允许实时活动：设置 → 电子宠物 → 实时活动"
             return
         }
         LiveActivityManager.shared.setEnabled(next)
         liveActive = next
         Haptics.tap()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            refreshLiveNote()
+        }
     }
 
     private func randomBlink() {

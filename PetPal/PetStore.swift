@@ -15,13 +15,19 @@ final class PetStore: ObservableObject {
     @Published private(set) var feedback: PetFeedback?
     @Published private(set) var adoptionNeeded: Bool
     @Published private(set) var stepsToday: Int = 0
+    /// 最近一次抚摸的局部坐标（0...1），用于爱心动画
+    @Published var strokePoint: CGPoint?
+    @Published var strokeTick: Int = 0
 
     private var lastSave = Date.distantPast
     private var lastSync = Date.distantPast
     private var lastStepQuery = Date.distantPast
     private var currentToken: UUID?
+    private var lastStrokeSay = Date.distantPast
+    private var lastLitterPing = Date.distantPast
 
     private static let onboardedKey = "petpal.onboarded.v1"
+    private static let backgroundAtKey = "petpal.backgroundat.v1"
 
     private init() {
         let onboarded = UserDefaults.standard.bool(forKey: PetStore.onboardedKey)
@@ -35,6 +41,9 @@ final class PetStore: ObservableObject {
 
         adoptionNeeded = !onboarded
         stepsToday = pet.stepsToday
+
+        PetNotifier.shared.requestPermission()
+        PetNotifier.shared.scheduleReminders()
     }
 
     // MARK: - 心跳
@@ -59,6 +68,10 @@ final class PetStore: ObservableObject {
             lastSync = now
             PetInterop.refresh?()
         }
+        if now.timeIntervalSince(lastLitterPing) > 600 {
+            lastLitterPing = now
+            PetNotifier.shared.pingLitterIfNeeded(dirty: pet.litterDirty)
+        }
     }
 
     // MARK: - 计步成长
@@ -76,15 +89,76 @@ final class PetStore: ObservableObject {
         }
     }
 
-    // MARK: - 互动
+    // MARK: - 食物商店
 
+    @discardableResult
+    func buy(_ item: FoodItem, count: Int = 1) -> Bool {
+        guard pet.buy(item, count: count) else {
+            Haptics.warn()
+            say("积分不够，多走几步吧")
+            return false
+        }
+        Haptics.success()
+        say("买到\(item.name)啦")
+        changed()
+        return true
+    }
+
+    /// 喂食：必须消耗库存
+    func feed(_ item: FoodItem) {
+        guard pet.isAlive else { return }
+        guard !pet.isSleeping else { return say("嘘…它正在睡觉") }
+        guard pet.stock(of: item.id) > 0 else {
+            Haptics.warn()
+            return say("没有\(item.name)了，先去换一份")
+        }
+        guard pet.hunger < 0.98 else { return say("已经吃撑啦") }
+
+        pet.eat(item)
+        Haptics.soft()
+        say(item.vitality > 0.05 ? "吃得干干净净，身体也好了些" : "好吃！")
+        changed()
+    }
+
+    /// 兼容旧接口：优先吃现有库存里最便宜的一份
     func feed() {
         guard pet.isAlive else { return }
         guard !pet.isSleeping else { return say("嘘…它正在睡觉") }
-        guard pet.hunger < 0.98 else { return say("已经吃撑啦") }
-        pet.feed()
+        guard let item = FoodItem.all.first(where: { pet.stock(of: $0.id) > 0 }) else {
+            Haptics.warn()
+            return say("家里没吃的了，先用积分换点")
+        }
+        pet.eat(item)
         Haptics.soft()
         say("好吃！")
+        changed()
+    }
+
+    // MARK: - 抚摸 / 玩耍
+
+    /// 手指划过宠物身上时调用
+    func stroke(at point: CGPoint) {
+        guard pet.isAlive else { return }
+        guard !pet.isSleeping else { return }
+        pet.petStroke(0.02)
+        strokePoint = point
+        strokeTick &+= 1
+
+        let now = Date()
+        if now.timeIntervalSince(lastStrokeSay) > 3.2 {
+            lastStrokeSay = now
+            Haptics.soft()
+            switch pet.mood {
+            case .hungry: say("呼噜…但是肚子饿")
+            case .sick: say("轻轻摸会舒服一点")
+            default: say(["呼噜呼噜…", "蹭蹭你的手", "眯起眼睛了", "翻了个身"].randomElement() ?? "呼噜…")
+            }
+        }
+        if pet.totalPetted % 12 == 0 { changed() }
+    }
+
+    func endStroke() {
+        strokePoint = nil
         changed()
     }
 
@@ -101,13 +175,74 @@ final class PetStore: ObservableObject {
         changed()
     }
 
-    func clean() {
+    // MARK: - 洗澡
+
+    /// 拖动花洒时不断增加进度，返回是否洗完
+    @discardableResult
+    func scrub(_ amount: Double) -> Bool {
+        guard pet.isAlive else { return false }
+        guard !pet.isSleeping else { return false }
+        let done = pet.addBath(amount)
+        if done {
+            Haptics.success()
+            say("洗得香喷喷的！")
+            changed()
+        } else {
+            objectWillChange.send()
+        }
+        return done
+    }
+
+    func scoopLitter() {
         guard pet.isAlive else { return }
-        guard pet.hygiene < 0.96 else { return say("已经很干净啦") }
-        pet.clean()
+        pet.scoopLitter()
         Haptics.success()
-        say("清爽多了")
+        say("猫砂干净了")
         changed()
+    }
+
+    // MARK: - 睡觉
+
+    func toggleSleep() {
+        guard pet.isAlive else { return }
+        pet.toggleSleep()
+        Haptics.soft()
+        say(pet.isSleeping ? "晚安…" : "唔…还想睡")
+        changed()
+    }
+
+    /// 进入后台时记录时间
+    func markBackground() {
+        UserDefaults.standard.set(Date(), forKey: PetStore.backgroundAtKey)
+        saveNow()
+    }
+
+    /// 回到前台时结算“睡眠”（用后台时长近似手机息屏）
+    func markForeground() {
+        defer { UserDefaults.standard.removeObject(forKey: PetStore.backgroundAtKey) }
+        guard let last = UserDefaults.standard.object(forKey: PetStore.backgroundAtKey) as? Date else { return }
+        let gap = Date().timeIntervalSince(last)
+        guard gap > 40 * 60 else { return }
+
+        let hours = gap / 3600
+        pet.addSleep(hours: hours * 0.85)
+        if pet.energy > 0.85 {
+            pet.isSleeping = false
+        }
+        Haptics.success()
+        say(String(format: "睡了 %.1f 小时，精力回来了", min(hours, 10)))
+        changed()
+    }
+
+    // MARK: - 天气
+
+    func registerWeather(_ snapshot: WeatherSnapshot) {
+        let before = pet.growthBoost
+        pet.applyWeatherBonus(code: snapshot.code)
+        if pet.growthBoost > before {
+            saveNow()
+            PetInterop.refresh?()
+        }
     }
 
     func treat() {
@@ -116,14 +251,6 @@ final class PetStore: ObservableObject {
         pet.treat()
         Haptics.success()
         say(pet.isSick ? "好像好一点了…" : "精神多了！")
-        changed()
-    }
-
-    func toggleSleep() {
-        guard pet.isAlive else { return }
-        pet.toggleSleep()
-        Haptics.soft()
-        say(pet.isSleeping ? "晚安…" : "唔…还想睡")
         changed()
     }
 
@@ -154,7 +281,7 @@ final class PetStore: ObservableObject {
         Haptics.success()
         say("欢迎回家！")
         changed()
-        PetNotifier.shared.scheduleDailyReminder()
+        PetNotifier.shared.scheduleReminders()
     }
 
     func adoptFromFamily(_ member: FamilyMember) {
@@ -214,7 +341,6 @@ final class PetStore: ObservableObject {
 
     // MARK: - 生死
 
-    /// 主动重新领养：当前宠物退居家庭，重新走领养流程
     func beginAdoption() {
         if pet.isAlive {
             let record = FamilyMember(
@@ -303,6 +429,9 @@ final class PetStore: ObservableObject {
         if pet.isSleeping {
             return "呼呼大睡中"
         }
+        if pet.energy > 0.85 {
+            return "精神特别好，在屋里蹦来蹦去"
+        }
         if stepsToday >= 5000 {
             return "一起走了 \(stepsToday) 步，超有活力"
         }
@@ -343,10 +472,12 @@ final class PetStore: ObservableObject {
         lastSync = Date()
         saveNow()
         PetInterop.refresh?()
+        LiveActivityManager.shared.sync(force: true)
     }
 
     func saveNow() {
         lastSave = Date()
         pet.save()
+        PetWidgetBridge.save(pet)
     }
 }

@@ -15,7 +15,7 @@ struct FeedPetIntent: LiveActivityIntent {
                 feed()
             } else if var state = PetState.load() {
                 state.advance(to: Date())
-                state.feed()
+                _ = state.quickFeed()
                 state.save()
             }
             PetInterop.refresh?()
