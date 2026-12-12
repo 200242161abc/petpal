@@ -1,0 +1,508 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		D0C0DE000000000000004001 /* PetPalApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C0DE000000000000002001 /* PetPalApp.swift */; };
+		D0C0DE000000000000004002 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C0DE000000000000002002 /* ContentView.swift */; };
+		D0C0DE000000000000004003 /* Pet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C0DE000000000000002003 /* Pet.swift */; };
+		D0C0DE000000000000004004 /* PetSprite.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C0DE000000000000002004 /* PetSprite.swift */; };
+		D0C0DE000000000000004005 /* PetStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C0DE000000000000002005 /* PetStore.swift */; };
+		D0C0DE000000000000004006 /* PixelPetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C0DE000000000000002006 /* PixelPetView.swift */; };
+		D0C0DE000000000000004007 /* UIComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C0DE000000000000002007 /* UIComponents.swift */; };
+		D0C0DE000000000000004008 /* WeatherService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C0DE000000000000002008 /* WeatherService.swift */; };
+		D0C0DE000000000000004009 /* StepService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C0DE000000000000002009 /* StepService.swift */; };
+		D0C0DE00000000000000400A /* LiveActivityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C0DE00000000000000200A /* LiveActivityManager.swift */; };
+		D0C0DE00000000000000400B /* CustomPetLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C0DE00000000000000200B /* CustomPetLibrary.swift */; };
+		D0C0DE00000000000000400C /* FamilyStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C0DE00000000000000200C /* FamilyStore.swift */; };
+		D0C0DE00000000000000400D /* PetEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C0DE00000000000000200D /* PetEditorView.swift */; };
+		D0C0DE00000000000000400E /* AdoptionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C0DE00000000000000200E /* AdoptionView.swift */; };
+		D0C0DE00000000000000400F /* MemorialView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C0DE00000000000000200F /* MemorialView.swift */; };
+		D0C0DE000000000000004010 /* FamilyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C0DE000000000000002010 /* FamilyView.swift */; };
+		D0C0DE000000000000004011 /* PetNotifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C0DE000000000000002011 /* PetNotifier.swift */; };
+		D0C0DE000000000000004012 /* PetActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C0DE000000000000002012 /* PetActivityAttributes.swift */; };
+		D0C0DE000000000000004013 /* PetIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C0DE000000000000002013 /* PetIntents.swift */; };
+		D0C0DE000000000000004014 /* PetInterop.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C0DE000000000000002014 /* PetInterop.swift */; };
+		D0C0DE000000000000004015 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D0C0DE000000000000002015 /* Assets.xcassets */; };
+		D0C0DE000000000000004016 /* PetPalWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C0DE000000000000003001 /* PetPalWidgetBundle.swift */; };
+		D0C0DE000000000000004017 /* PetPalLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C0DE000000000000003002 /* PetPalLiveActivity.swift */; };
+		D0C0DE000000000000004018 /* Pet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C0DE000000000000002003 /* Pet.swift */; };
+		D0C0DE000000000000004019 /* PetSprite.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C0DE000000000000002004 /* PetSprite.swift */; };
+		D0C0DE00000000000000401A /* PixelPetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C0DE000000000000002006 /* PixelPetView.swift */; };
+		D0C0DE00000000000000401B /* PetActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C0DE000000000000002012 /* PetActivityAttributes.swift */; };
+		D0C0DE00000000000000401C /* PetIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C0DE000000000000002013 /* PetIntents.swift */; };
+		D0C0DE00000000000000401D /* PetInterop.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C0DE000000000000002014 /* PetInterop.swift */; };
+		D0C0DE00000000000000401E /* PetPalWidgetsExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = D0C0DE000000000000001016 /* PetPalWidgetsExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		D0C0DE00000000000000101B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = D0C0DE000000000000001001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D0C0DE000000000000001015;
+			remoteInfo = PetPalWidgetsExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		D0C0DE00000000000000100B /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				D0C0DE00000000000000401E /* PetPalWidgetsExtension.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		D0C0DE000000000000001003 /* PetPal.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PetPal.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D0C0DE000000000000001016 /* PetPalWidgetsExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PetPalWidgetsExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		D0C0DE000000000000002001 /* PetPalApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PetPalApp.swift; sourceTree = "<group>"; };
+		D0C0DE000000000000002002 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		D0C0DE000000000000002003 /* Pet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pet.swift; sourceTree = "<group>"; };
+		D0C0DE000000000000002004 /* PetSprite.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PetSprite.swift; sourceTree = "<group>"; };
+		D0C0DE000000000000002005 /* PetStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PetStore.swift; sourceTree = "<group>"; };
+		D0C0DE000000000000002006 /* PixelPetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PixelPetView.swift; sourceTree = "<group>"; };
+		D0C0DE000000000000002007 /* UIComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UIComponents.swift; sourceTree = "<group>"; };
+		D0C0DE000000000000002008 /* WeatherService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherService.swift; sourceTree = "<group>"; };
+		D0C0DE000000000000002009 /* StepService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StepService.swift; sourceTree = "<group>"; };
+		D0C0DE00000000000000200A /* LiveActivityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityManager.swift; sourceTree = "<group>"; };
+		D0C0DE00000000000000200B /* CustomPetLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomPetLibrary.swift; sourceTree = "<group>"; };
+		D0C0DE00000000000000200C /* FamilyStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyStore.swift; sourceTree = "<group>"; };
+		D0C0DE00000000000000200D /* PetEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PetEditorView.swift; sourceTree = "<group>"; };
+		D0C0DE00000000000000200E /* AdoptionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdoptionView.swift; sourceTree = "<group>"; };
+		D0C0DE00000000000000200F /* MemorialView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemorialView.swift; sourceTree = "<group>"; };
+		D0C0DE000000000000002010 /* FamilyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyView.swift; sourceTree = "<group>"; };
+		D0C0DE000000000000002011 /* PetNotifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PetNotifier.swift; sourceTree = "<group>"; };
+		D0C0DE000000000000002012 /* PetActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PetActivityAttributes.swift; sourceTree = "<group>"; };
+		D0C0DE000000000000002013 /* PetIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PetIntents.swift; sourceTree = "<group>"; };
+		D0C0DE000000000000002014 /* PetInterop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PetInterop.swift; sourceTree = "<group>"; };
+		D0C0DE000000000000002015 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		D0C0DE000000000000002016 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		D0C0DE000000000000003001 /* PetPalWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PetPalWidgetBundle.swift; sourceTree = "<group>"; };
+		D0C0DE000000000000003002 /* PetPalLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PetPalLiveActivity.swift; sourceTree = "<group>"; };
+		D0C0DE000000000000003003 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		D0C0DE000000000000001009 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D0C0DE000000000000001018 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		D0C0DE000000000000001004 = {
+			isa = PBXGroup;
+			children = (
+				D0C0DE000000000000001006 /* PetPal */,
+				D0C0DE000000000000001007 /* PetPalWidgets */,
+				D0C0DE000000000000001005 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		D0C0DE000000000000001005 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				D0C0DE000000000000001003 /* PetPal.app */,
+				D0C0DE000000000000001016 /* PetPalWidgetsExtension.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		D0C0DE000000000000001006 /* PetPal */ = {
+			isa = PBXGroup;
+			children = (
+				D0C0DE000000000000002001 /* PetPalApp.swift */,
+				D0C0DE000000000000002002 /* ContentView.swift */,
+				D0C0DE000000000000002003 /* Pet.swift */,
+				D0C0DE000000000000002004 /* PetSprite.swift */,
+				D0C0DE000000000000002005 /* PetStore.swift */,
+				D0C0DE000000000000002006 /* PixelPetView.swift */,
+				D0C0DE000000000000002007 /* UIComponents.swift */,
+				D0C0DE000000000000002008 /* WeatherService.swift */,
+				D0C0DE000000000000002009 /* StepService.swift */,
+				D0C0DE00000000000000200A /* LiveActivityManager.swift */,
+				D0C0DE00000000000000200B /* CustomPetLibrary.swift */,
+				D0C0DE00000000000000200C /* FamilyStore.swift */,
+				D0C0DE00000000000000200D /* PetEditorView.swift */,
+				D0C0DE00000000000000200E /* AdoptionView.swift */,
+				D0C0DE00000000000000200F /* MemorialView.swift */,
+				D0C0DE000000000000002010 /* FamilyView.swift */,
+				D0C0DE000000000000002011 /* PetNotifier.swift */,
+				D0C0DE000000000000002012 /* PetActivityAttributes.swift */,
+				D0C0DE000000000000002013 /* PetIntents.swift */,
+				D0C0DE000000000000002014 /* PetInterop.swift */,
+				D0C0DE000000000000002015 /* Assets.xcassets */,
+				D0C0DE000000000000002016 /* Info.plist */,
+			);
+			path = PetPal;
+			sourceTree = "<group>";
+		};
+		D0C0DE000000000000001007 /* PetPalWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				D0C0DE000000000000003001 /* PetPalWidgetBundle.swift */,
+				D0C0DE000000000000003002 /* PetPalLiveActivity.swift */,
+				D0C0DE000000000000003003 /* Info.plist */,
+			);
+			path = PetPalWidgets;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		D0C0DE000000000000001002 /* PetPal */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D0C0DE00000000000000100D /* Build configuration list for PBXNativeTarget "PetPal" */;
+			buildPhases = (
+				D0C0DE000000000000001008 /* Sources */,
+				D0C0DE000000000000001009 /* Frameworks */,
+				D0C0DE00000000000000100A /* Resources */,
+				D0C0DE00000000000000100B /* Embed App Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D0C0DE00000000000000101A /* PBXTargetDependency */,
+			);
+			name = PetPal;
+			productName = PetPal;
+			productReference = D0C0DE000000000000001003 /* PetPal.app */;
+			productType = "com.apple.product-type.application";
+		};
+		D0C0DE000000000000001015 /* PetPalWidgetsExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D0C0DE00000000000000100E /* Build configuration list for PBXNativeTarget "PetPalWidgetsExtension" */;
+			buildPhases = (
+				D0C0DE000000000000001017 /* Sources */,
+				D0C0DE000000000000001018 /* Frameworks */,
+				D0C0DE000000000000001019 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = PetPalWidgetsExtension;
+			productName = PetPalWidgetsExtension;
+			productReference = D0C0DE000000000000001016 /* PetPalWidgetsExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		D0C0DE000000000000001001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					D0C0DE000000000000001002 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+					D0C0DE000000000000001015 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+				};
+			};
+			buildConfigurationList = D0C0DE00000000000000100C /* Build configuration list for PBXProject "PetPal" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+				"zh-Hans",
+			);
+			mainGroup = D0C0DE000000000000001004;
+			productRefGroup = D0C0DE000000000000001005 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				D0C0DE000000000000001002 /* PetPal */,
+				D0C0DE000000000000001015 /* PetPalWidgetsExtension */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		D0C0DE00000000000000100A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D0C0DE000000000000004015 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D0C0DE000000000000001019 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		D0C0DE000000000000001008 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D0C0DE000000000000004001 /* PetPalApp.swift in Sources */,
+				D0C0DE000000000000004002 /* ContentView.swift in Sources */,
+				D0C0DE000000000000004003 /* Pet.swift in Sources */,
+				D0C0DE000000000000004004 /* PetSprite.swift in Sources */,
+				D0C0DE000000000000004005 /* PetStore.swift in Sources */,
+				D0C0DE000000000000004006 /* PixelPetView.swift in Sources */,
+				D0C0DE000000000000004007 /* UIComponents.swift in Sources */,
+				D0C0DE000000000000004008 /* WeatherService.swift in Sources */,
+				D0C0DE000000000000004009 /* StepService.swift in Sources */,
+				D0C0DE00000000000000400A /* LiveActivityManager.swift in Sources */,
+				D0C0DE00000000000000400B /* CustomPetLibrary.swift in Sources */,
+				D0C0DE00000000000000400C /* FamilyStore.swift in Sources */,
+				D0C0DE00000000000000400D /* PetEditorView.swift in Sources */,
+				D0C0DE00000000000000400E /* AdoptionView.swift in Sources */,
+				D0C0DE00000000000000400F /* MemorialView.swift in Sources */,
+				D0C0DE000000000000004010 /* FamilyView.swift in Sources */,
+				D0C0DE000000000000004011 /* PetNotifier.swift in Sources */,
+				D0C0DE000000000000004012 /* PetActivityAttributes.swift in Sources */,
+				D0C0DE000000000000004013 /* PetIntents.swift in Sources */,
+				D0C0DE000000000000004014 /* PetInterop.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D0C0DE000000000000001017 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D0C0DE000000000000004016 /* PetPalWidgetBundle.swift in Sources */,
+				D0C0DE000000000000004017 /* PetPalLiveActivity.swift in Sources */,
+				D0C0DE000000000000004018 /* Pet.swift in Sources */,
+				D0C0DE000000000000004019 /* PetSprite.swift in Sources */,
+				D0C0DE00000000000000401A /* PixelPetView.swift in Sources */,
+				D0C0DE00000000000000401B /* PetActivityAttributes.swift in Sources */,
+				D0C0DE00000000000000401C /* PetIntents.swift in Sources */,
+				D0C0DE00000000000000401D /* PetInterop.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		D0C0DE00000000000000101A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D0C0DE000000000000001015 /* PetPalWidgetsExtension */;
+			targetProxy = D0C0DE00000000000000101B /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		D0C0DE00000000000000100F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		D0C0DE000000000000001010 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		D0C0DE000000000000001011 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = PetPal/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.petpal;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		D0C0DE000000000000001012 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = PetPal/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.petpal;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		D0C0DE000000000000001013 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = PetPalWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.petpal.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		D0C0DE000000000000001014 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = PetPalWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.petpal.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		D0C0DE00000000000000100C /* Build configuration list for PBXProject "PetPal" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D0C0DE00000000000000100F /* Debug */,
+				D0C0DE000000000000001010 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D0C0DE00000000000000100D /* Build configuration list for PBXNativeTarget "PetPal" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D0C0DE000000000000001011 /* Debug */,
+				D0C0DE000000000000001012 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D0C0DE00000000000000100E /* Build configuration list for PBXNativeTarget "PetPalWidgetsExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D0C0DE000000000000001013 /* Debug */,
+				D0C0DE000000000000001014 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = D0C0DE000000000000001001 /* Project object */;
+}
