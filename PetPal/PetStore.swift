@@ -18,6 +18,15 @@ final class PetStore: ObservableObject {
     /// 最近一次抚摸的局部坐标（0...1），用于爱心动画
     @Published var strokePoint: CGPoint?
     @Published var strokeTick: Int = 0
+    /// 今日陪伴分：抚摸、喂饭、洗澡、铲砂、出门走路都会累积，跨天结算成成长
+    @Published private(set) var companionToday: Double = 0
+    /// 互动特效：kind 决定粒子样式，tick 自增让界面喷一批
+    @Published private(set) var fxKind: PetFxKind = .heart
+    @Published private(set) var fxTick: Int = 0
+    /// 宠物弹跳动画的触发器
+    @Published private(set) var reactionTick: Int = 0
+
+    private var lastFxAt = Date.distantPast
 
     private var lastSave = Date.distantPast
     private var lastSync = Date.distantPast
@@ -28,6 +37,8 @@ final class PetStore: ObservableObject {
 
     private static let onboardedKey = "petpal.onboarded.v1"
     private static let backgroundAtKey = "petpal.backgroundat.v1"
+    private static let companionDayKey = "petpal.companion.day"
+    private static let companionScoreKey = "petpal.companion.score"
 
     private init() {
         let onboarded = UserDefaults.standard.bool(forKey: PetStore.onboardedKey)
@@ -41,6 +52,7 @@ final class PetStore: ObservableObject {
 
         adoptionNeeded = !onboarded
         stepsToday = pet.stepsToday
+        loadCompanion()
 
         PetNotifier.shared.requestPermission()
         PetNotifier.shared.scheduleReminders()
@@ -68,10 +80,52 @@ final class PetStore: ObservableObject {
             lastSync = now
             PetInterop.refresh?()
         }
+        settleCompanionIfNeeded()
         if now.timeIntervalSince(lastLitterPing) > 600 {
             lastLitterPing = now
             PetNotifier.shared.pingLitterIfNeeded(dirty: pet.litterDirty)
         }
+    }
+
+    // MARK: - 陪伴值 → 成长
+
+    private func loadCompanion() {
+        if let stored = UserDefaults.standard.object(forKey: PetStore.companionDayKey) as? Date,
+           Calendar.current.isDateInToday(stored) {
+            companionToday = UserDefaults.standard.double(forKey: PetStore.companionScoreKey)
+        } else {
+            companionToday = 0
+        }
+        settleCompanionIfNeeded()
+    }
+
+    /// 记录今天的陪伴分（抚摸、喂饭、洗澡、铲砂、出门）
+    func addCompanion(_ value: Double) {
+        let now = Date()
+        if let stored = UserDefaults.standard.object(forKey: PetStore.companionDayKey) as? Date,
+           !Calendar.current.isDate(stored, inSameDayAs: now) {
+            settleCompanionIfNeeded()
+        }
+        UserDefaults.standard.set(now, forKey: PetStore.companionDayKey)
+        companionToday = min(12, companionToday + value)
+        UserDefaults.standard.set(companionToday, forKey: PetStore.companionScoreKey)
+    }
+
+    /// 跨天时把昨天攒的陪伴分结算成成长天：每 1 分 ≈ 0.05 天，一天最多 +0.6 天
+    func settleCompanionIfNeeded() {
+        guard let stored = UserDefaults.standard.object(forKey: PetStore.companionDayKey) as? Date else { return }
+        guard !Calendar.current.isDateInToday(stored) else { return }
+
+        let score = UserDefaults.standard.double(forKey: PetStore.companionScoreKey)
+        let bonus = min(0.6, score * 0.05)
+        if bonus > 0.005 && pet.isAlive {
+            pet.growthBoost += bonus
+            say(String(format: "昨天陪了它 %.1f 分，长大了一点点", score))
+        }
+        UserDefaults.standard.set(0.0, forKey: PetStore.companionScoreKey)
+        UserDefaults.standard.set(Date(), forKey: PetStore.companionDayKey)
+        companionToday = 0
+        saveNow()
     }
 
     // MARK: - 计步成长
@@ -82,7 +136,18 @@ final class PetStore: ObservableObject {
         let steps = StepService.shared.todaySteps
         guard steps > 0 else { return }
 
+        let gained = max(0, steps - stepsToday)
         stepsToday = steps
+        if gained > 0 {
+            addCompanion(Double(gained) / 400.0)
+            let goal = pet.walkGoal
+            if goal > 0, steps >= goal, steps - gained < goal {
+                // 刚踩到今天的出门目标：跳一下 + 撒星星
+                Haptics.success()
+                playFx(.star, force: true)
+                say("今天走够啦，尾巴翘得老高")
+            }
+        }
         if pet.applySteps(steps) {
             saveNow()
             PetInterop.refresh?()
@@ -115,7 +180,9 @@ final class PetStore: ObservableObject {
         guard pet.hunger < 0.98 else { return say("已经吃撑啦") }
 
         pet.eat(item)
+        addCompanion(0.05)
         Haptics.soft()
+        playFx(.crumb, force: true)
         say(item.vitality > 0.05 ? "吃得干干净净，身体也好了些" : "好吃！")
         changed()
     }
@@ -130,6 +197,7 @@ final class PetStore: ObservableObject {
         }
         pet.eat(item)
         Haptics.soft()
+        playFx(.crumb, force: true)
         say("好吃！")
         changed()
     }
@@ -141,8 +209,10 @@ final class PetStore: ObservableObject {
         guard pet.isAlive else { return }
         guard !pet.isSleeping else { return }
         pet.petStroke(0.02)
+        addCompanion(0.03)
         strokePoint = point
         strokeTick &+= 1
+        playFx(.heart)
 
         let now = Date()
         if now.timeIntervalSince(lastStrokeSay) > 3.2 {
@@ -170,6 +240,7 @@ final class PetStore: ObservableObject {
             return say("太累了，先睡一会儿吧")
         }
         pet.play()
+        addCompanion(0.15)
         Haptics.tap()
         say(pet.happiness > 0.9 ? "玩得超开心！" : "再来一次！")
         changed()
@@ -177,14 +248,22 @@ final class PetStore: ObservableObject {
 
     // MARK: - 洗澡
 
+    /// 一张洗澡券的积分价格
+    static let bathCost = 3
+
     /// 拖动花洒时不断增加进度，返回是否洗完
     @discardableResult
     func scrub(_ amount: Double) -> Bool {
         guard pet.isAlive else { return false }
-        guard !pet.isSleeping else { return false }
         let done = pet.addBath(amount)
         if done {
+            // 洗澡要花积分：够就扣，不够就白洗一次（不扣成负数）
+            if pet.coins >= PetStore.bathCost {
+                pet.coins -= PetStore.bathCost
+            }
+            addCompanion(0.12)
             Haptics.success()
+            playFx(.bubble, force: true)
             say("洗得香喷喷的！")
             changed()
         } else {
@@ -196,7 +275,9 @@ final class PetStore: ObservableObject {
     func scoopLitter() {
         guard pet.isAlive else { return }
         pet.scoopLitter()
+        addCompanion(0.04)
         Haptics.success()
+        playFx(.star, force: true)
         say("猫砂干净了")
         changed()
     }
@@ -466,6 +547,22 @@ final class PetStore: ObservableObject {
         }
     }
 
+    // MARK: - 互动特效
+
+    /// 喷一小把粒子，并让宠物弹一下；0.3 秒内的连续调用会合并
+    func playFx(_ kind: PetFxKind, force: Bool = false) {
+        if !Thread.isMainThread {
+            DispatchQueue.main.async { self.playFx(kind, force: force) }
+            return
+        }
+        let now = Date()
+        if !force && now.timeIntervalSince(lastFxAt) < 0.3 { return }
+        lastFxAt = now
+        fxKind = kind
+        fxTick &+= 1
+        reactionTick &+= 1
+    }
+
     // MARK: - 存档
 
     private func changed() {
@@ -481,3 +578,5 @@ final class PetStore: ObservableObject {
         PetWidgetBridge.save(pet)
     }
 }
+
+

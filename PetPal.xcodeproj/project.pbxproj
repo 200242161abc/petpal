@@ -38,6 +38,8 @@
 		D0C0DE00000000000000401D /* PetInterop.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C0DE000000000000002014 /* PetInterop.swift */; };
 		D0C0DE00000000000000401E /* PetPalWidgetsExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = D0C0DE000000000000001016 /* PetPalWidgetsExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		D0C0DE00000000000000401F /* CareViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C0DE000000000000002017 /* CareViews.swift */; };
+		D0C0DE000000000000004021 /* PermissionCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C0DE000000000000002018 /* PermissionCenter.swift */; };
+		D0C0DE000000000000004022 /* PetFX.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C0DE000000000000002019 /* PetFX.swift */; };
 		D0C0DE000000000000004020 /* PetPalWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C0DE000000000000003004 /* PetPalWidget.swift */; };
 /* End PBXBuildFile section */
 
@@ -91,6 +93,8 @@
 		D0C0DE000000000000002015 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		D0C0DE000000000000002016 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		D0C0DE000000000000002017 /* CareViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CareViews.swift; sourceTree = "<group>"; };
+		D0C0DE000000000000002018 /* PermissionCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionCenter.swift; sourceTree = "<group>"; };
+		D0C0DE000000000000002019 /* PetFX.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PetFX.swift; sourceTree = "<group>"; };
 		D0C0DE000000000000003001 /* PetPalWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PetPalWidgetBundle.swift; sourceTree = "<group>"; };
 		D0C0DE000000000000003002 /* PetPalLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PetPalLiveActivity.swift; sourceTree = "<group>"; };
 		D0C0DE000000000000003003 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -157,6 +161,8 @@
 				D0C0DE000000000000002013 /* PetIntents.swift */,
 				D0C0DE000000000000002014 /* PetInterop.swift */,
 				D0C0DE000000000000002017 /* CareViews.swift */,
+				D0C0DE000000000000002018 /* PermissionCenter.swift */,
+				D0C0DE000000000000002019 /* PetFX.swift */,
 				D0C0DE000000000000002015 /* Assets.xcassets */,
 				D0C0DE000000000000002016 /* Info.plist */,
 			);
@@ -295,6 +301,8 @@
 				D0C0DE000000000000004013 /* PetIntents.swift in Sources */,
 				D0C0DE000000000000004014 /* PetInterop.swift in Sources */,
 				D0C0DE00000000000000401F /* CareViews.swift in Sources */,
+				D0C0DE000000000000004021 /* PermissionCenter.swift in Sources */,
+				D0C0DE000000000000004022 /* PetFX.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -514,3 +522,5 @@
 	};
 	rootObject = D0C0DE000000000000001001 /* Project object */;
 }
+
+

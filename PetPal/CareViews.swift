@@ -5,16 +5,24 @@ import SwiftUI
 struct GrowthCard: View {
 
     let pet: PetState
+    @ObservedObject private var store = PetStore.shared
 
-    private var stageIndex: Int {
-        PetStage.allCases.firstIndex(of: pet.stage) ?? 0
+    private var stages: [PetStage] { PetStage.allCases }
+
+    private var index: Int {
+        stages.firstIndex(of: pet.stage) ?? 0
+    }
+
+    private var overall: Double {
+        let span = Double(max(1, stages.count - 1))
+        return min(1, max(0, (Double(index) + pet.stageProgress) / span))
     }
 
     var body: some View {
-        VStack(spacing: 9) {
-            HStack(spacing: 8) {
-                Text("成长进度")
-                    .font(.system(size: 12.5, weight: .bold, design: .rounded))
+        VStack(alignment: .leading, spacing: 11) {
+            HStack(alignment: .firstTextBaseline, spacing: 7) {
+                Text("陪伴成长")
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
                     .foregroundColor(Palette.text)
 
                 Text(pet.stage.title)
@@ -22,20 +30,35 @@ struct GrowthCard: View {
                     .foregroundColor(Color(red: 0.28, green: 0.17, blue: 0.10))
                     .padding(.horizontal, 7)
                     .padding(.vertical, 2)
-                    .background(speciesTagColor, in: Capsule())
+                    .background(pet.species.patchColor, in: Capsule())
 
                 Spacer(minLength: 0)
 
-                Text(String(format: "%.0f%%", pet.stageProgress * 100))
-                    .font(.system(size: 12, weight: .bold, design: .rounded))
-                    .foregroundColor(Palette.text)
+                Text(pet.stageProgressText)
+                    .font(.system(size: 10.5, weight: .medium, design: .rounded))
+                    .foregroundColor(Palette.sub)
             }
 
+            stageTrack
+
+            HStack(spacing: 6) {
+                chip("陪 \(pet.companionDays) 天", tint: Palette.mood)
+                chip("步数 +\(String(format: "%.1f", pet.stepBonusDays))", tint: Palette.clean)
+                chip("今日陪伴 \(String(format: "%.1f", store.companionToday))", tint: Palette.hunger)
+                Spacer(minLength: 0)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 13)
+        .glassCard(radius: 22)
+    }
+
+    private var stageTrack: some View {
+        VStack(spacing: 6) {
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule()
                         .fill(Color.white.opacity(0.10))
-                        .frame(height: 9)
 
                     Capsule()
                         .fill(
@@ -46,42 +69,29 @@ struct GrowthCard: View {
                                 endPoint: .trailing
                             )
                         )
-                        .frame(width: max(9, geo.size.width * pet.stageProgress), height: 9)
-
-                    HStack(spacing: 0) {
-                        ForEach(1..<5, id: \.self) { i in
-                            Spacer(minLength: 0)
-                            Rectangle()
-                                .fill(Color.black.opacity(0.25))
-                                .frame(width: 1, height: 9)
-                        }
-                    }
-                    .frame(width: geo.size.width)
+                        .frame(width: max(6, geo.size.width * overall))
                 }
             }
-            .frame(height: 9)
+            .frame(height: 7)
 
-            HStack(spacing: 6) {
-                Text(pet.stageProgressText)
-                    .font(.system(size: 10, weight: .medium, design: .rounded))
-                    .foregroundColor(Palette.sub)
-
-                Spacer(minLength: 0)
-
-                chip("陪伴 \(pet.companionDays) 天", tint: Palette.mood)
-                chip("步数 +\(String(format: "%.1f", pet.stepBonusDays))", tint: Palette.clean)
-                if pet.growthBoost > 0.01 {
-                    chip("天气 +\(String(format: "%.1f", pet.growthBoost))", tint: Palette.hunger)
+            HStack(spacing: 0) {
+                ForEach(Array(stages.enumerated()), id: \.offset) { i, stage in
+                    VStack(spacing: 3) {
+                        Circle()
+                            .fill(i <= index
+                                  ? Color(red: 0.98, green: 0.80, blue: 0.42)
+                                  : Color.white.opacity(0.18))
+                            .frame(width: 6, height: 6)
+                        Text(stage.title)
+                            .font(.system(size: 8.5,
+                                          weight: i == index ? .bold : .medium,
+                                          design: .rounded))
+                            .foregroundColor(i == index ? Palette.text : Palette.sub.opacity(0.7))
+                    }
+                    .frame(maxWidth: .infinity)
                 }
             }
         }
-        .padding(.horizontal, 13)
-        .padding(.vertical, 11)
-        .glassCard(radius: 20)
-    }
-
-    private var speciesTagColor: Color {
-        pet.species.patchColor
     }
 
     private func chip(_ text: String, tint: Color) -> some View {
@@ -91,6 +101,121 @@ struct GrowthCard: View {
             .padding(.horizontal, 6)
             .padding(.vertical, 2.5)
             .background(tint.opacity(0.14), in: Capsule())
+    }
+}
+
+// MARK: - 出门走走（用步数代替「玩耍」按钮）
+
+struct WalkCard: View {
+
+    let pet: PetState
+    @ObservedObject private var steps = StepService.shared
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 9) {
+                Image(systemName: pet.walkedToday ? "checkmark.seal.fill" : "figure.walk.motion")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(pet.walkedToday ? Palette.clean : Palette.hunger)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(pet.walkedToday ? "今天已经带它出过门" : "带它出门走走")
+                        .font(.system(size: 13.5, weight: .bold, design: .rounded))
+                        .foregroundColor(Palette.text)
+                    Text(hint)
+                        .font(.system(size: 10.5, weight: .medium, design: .rounded))
+                        .foregroundColor(Palette.sub)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Spacer(minLength: 0)
+
+                Text("\(pet.stepsToday)")
+                    .font(.system(size: 15, weight: .bold, design: .rounded))
+                    .foregroundColor(Palette.text)
+                    .monospacedDigit()
+                Text("/\(pet.walkGoal)")
+                    .font(.system(size: 10, weight: .semibold, design: .rounded))
+                    .foregroundColor(Palette.sub)
+            }
+
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.white.opacity(0.10))
+                    Capsule()
+                        .fill(
+                            LinearGradient(
+                                colors: [Palette.hunger.opacity(0.8), Palette.clean],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                        .frame(width: max(6, geo.size.width * pet.walkProgress))
+                }
+            }
+            .frame(height: 6)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .glassCard(radius: 20)
+    }
+
+    private var hint: String {
+        if pet.walkedToday {
+            return "它今天心情不错，明天继续带它出去"
+        }
+        return "还差 \(pet.walkRemaining) 步。走路同时长开心、赚积分、攒成长"
+    }
+}
+
+// MARK: - 睡觉（靠息屏 / 后台时长，不给按钮）
+
+struct BedtimeCard: View {
+
+    let pet: PetState
+
+    var body: some View {
+        HStack(spacing: 9) {
+            Image(systemName: pet.isSleeping ? "moon.zzz.fill" : "moon.stars.fill")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundColor(pet.needsSleep ? Palette.energy : Palette.sub)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .foregroundColor(pet.needsSleep ? Palette.text : Palette.sub)
+                Text(detail)
+                    .font(.system(size: 10.5, weight: .medium, design: .rounded))
+                    .foregroundColor(Palette.sub)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer(minLength: 0)
+
+            Text("精力 \(Int(pet.energy * 100))%")
+                .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                .foregroundColor(pet.needsSleep ? Palette.energy : Palette.sub)
+                .monospacedDigit()
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 11)
+        .glassCard(radius: 20)
+    }
+
+    private var title: String {
+        if pet.isSleeping { return "它正在睡觉…" }
+        if pet.needsSleep { return "它困了，放下手机吧" }
+        return "精力还够，先不困"
+    }
+
+    private var detail: String {
+        if pet.isSleeping {
+            return "别叫醒它，让屏幕一直黑着，精力会慢慢回来"
+        }
+        if pet.needsSleep {
+            return "把屏幕熄掉、手机放一边，这段不用的时间会自动换成它的精力"
+        }
+        return "精力掉到 35% 以下，它会自己犯困，那时候放下手机就行"
     }
 }
 
@@ -342,94 +467,137 @@ struct BathView: View {
     @State private var shower: CGPoint = .zero
     @State private var dragging = false
     @State private var finished = false
+    @State private var lastPoint: CGPoint = .zero
+    @State private var bubbleTick = 0
+
+    /// 洗一次澡的积分单价
+    private var bathCost: Int { PetStore.bathCost }
 
     var body: some View {
-        GeometryReader { geo in
-            ZStack {
-                LinearGradient(
-                    colors: [Color(red: 0.10, green: 0.14, blue: 0.18),
-                             Color(red: 0.16, green: 0.22, blue: 0.27)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .ignoresSafeArea()
+        VStack(spacing: 12) {
+            header
 
-                VStack(spacing: 14) {
-                    header
+            GeometryReader { area in
+                ZStack {
+                    AnimatedPetView(
+                        species: store.pet.species,
+                        stage: store.pet.stage,
+                        mood: dragging ? .happy : .content,
+                        sprite: store.pet.customSprite,
+                        energy: store.pet.energy,
+                        size: 240
+                    )
+                    .overlay { dirtOverlay }
 
-                    ZStack {
-                        // 宠物
-                        PixelPetView(
-                            species: store.pet.species,
-                            stage: store.pet.stage,
-                            mood: .content,
-                            bob: 0,
-                            blink: false,
-                            sprite: store.pet.customSprite,
-                            energy: store.pet.energy
-                        )
-                        .frame(width: 220, height: 220)
-                        .overlay { dirtOverlay }
-                        .scaleEffect(dragging ? 0.985 : 1)
+                    PetFxBurst(kind: .bubble, trigger: bubbleTick, spread: 150)
+                        .frame(width: 260, height: 260)
 
-                        // 花洒
-                        showerHead
-                            .position(shower == .zero ? CGPoint(x: geo.size.width - 62, y: 175) : shower)
-                            .gesture(
-                                DragGesture(coordinateSpace: .local)
-                                    .onChanged { value in
-                                        dragging = true
-                                        shower = value.location
-                                        if overPet(value.location, in: geo.size) {
-                                            store.scrub(0.007)
-                                        }
-                                    }
-                                    .onEnded { _ in
-                                        dragging = false
-                                    }
-                            )
+                    showerHead
+                        .position(shower == .zero
+                                  ? CGPoint(x: area.size.width - 56, y: 96)
+                                  : shower)
+                        .allowsHitTesting(false)
+
+                    if finished {
+                        finishedBadge
                     }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 300)
-
-                    progressBar
-                    footer
                 }
-                .padding(.horizontal, 18)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
+                .onAppear {
+                    if shower == .zero {
+                        shower = CGPoint(x: area.size.width - 56, y: 96)
+                    }
+                }
+                .gesture(
+                    DragGesture(minimumDistance: 0, coordinateSpace: .local)
+                        .onChanged { value in
+                            dragging = true
+                            shower = value.location
+                            if lastPoint == .zero {
+                                lastPoint = value.location
+                                return
+                            }
+                            // 只按“划过宠物身上的实际距离”算，慢慢蹭也能洗掉
+                            let dist = hypot(value.location.x - lastPoint.x,
+                                             value.location.y - lastPoint.y)
+                            lastPoint = value.location
+                            guard dist > 0.5 else { return }
+                            if overPet(value.location, in: area.size) {
+                                let step = min(0.06, Double(dist) * 0.0032 + 0.004)
+                                store.scrub(step)
+                                bubbleTick &+= 1
+                            }
+                        }
+                        .onEnded { _ in
+                            dragging = false
+                            lastPoint = .zero
+                        }
+                )
+            }
+            .frame(height: 300)
+
+            progressBar
+            footer
+        }
+        .padding(.horizontal, 18)
+        .padding(.bottom, 10)
+        .background(
+            LinearGradient(
+                colors: [Color(red: 0.10, green: 0.14, blue: 0.18),
+                         Color(red: 0.16, green: 0.22, blue: 0.27)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
+        )
+        .onChange(of: store.pet.bathProgress) { _, new in
+            if new == 0 && store.pet.hygiene > 0.95 && !finished {
+                finished = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.1) { dismiss() }
             }
         }
-        .onAppear {
-            if store.pet.bathProgress == 0 { store.scrub(0) }
-        }
-        .onChange(of: store.pet.bathProgress) { _, new in
-            if new == 0 && store.pet.hygiene > 0.95 { finished = true }
-        }
     }
 
+    // MARK: 头部
+
     private var header: some View {
-        VStack(spacing: 3) {
-            Text("给它洗澡")
-                .font(.system(size: 17, weight: .bold, design: .rounded))
-                .foregroundColor(.white)
-            Text("按住花洒在它身上来回拖动")
+        VStack(spacing: 4) {
+            HStack(spacing: 8) {
+                Text("给它洗澡")
+                    .font(.system(size: 17, weight: .bold, design: .rounded))
+                    .foregroundColor(.white)
+                Label("\(store.pet.coins)", systemImage: "pawprint.fill")
+                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                    .foregroundColor(Color(red: 1.0, green: 0.85, blue: 0.55))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(Capsule().fill(Color.white.opacity(0.10)))
+            }
+            Text(store.pet.coins >= bathCost
+                 ? "手指按住它在身上来回搓  ·  洗完消耗 \(bathCost) 积分"
+                 : "积分不够 \(bathCost) 了，先去走走攒积分")
                 .font(.system(size: 11, weight: .medium, design: .rounded))
-                .foregroundColor(.white.opacity(0.6))
+                .foregroundColor(store.pet.coins >= bathCost ? .white.opacity(0.6)
+                                                           : Color(red: 1.0, green: 0.72, blue: 0.45))
         }
-        .padding(.top, 8)
+        .padding(.top, 10)
     }
+
+    // MARK: 花洒
 
     private var showerHead: some View {
         ZStack {
             Circle()
                 .fill(Color.white.opacity(0.16))
-                .frame(width: 62, height: 62)
+                .frame(width: 58, height: 58)
                 .overlay(Circle().stroke(Color.white.opacity(0.35), lineWidth: 1))
 
-            VStack(spacing: 3) {
+            VStack(spacing: 2) {
                 Image(systemName: "shower.fill")
-                    .font(.system(size: 20, weight: .semibold))
+                    .font(.system(size: 19, weight: .semibold))
                     .foregroundColor(Color(red: 0.62, green: 0.85, blue: 0.95))
-                Text("拖我")
+                Text("搓这里")
                     .font(.system(size: 8, weight: .bold, design: .rounded))
                     .foregroundColor(.white.opacity(0.7))
             }
@@ -437,30 +605,48 @@ struct BathView: View {
         .shadow(color: Color(red: 0.5, green: 0.85, blue: 1).opacity(dragging ? 0.5 : 0.15), radius: 16)
     }
 
+    // MARK: 脏点
+
     private var dirtOverlay: some View {
         Canvas { ctx, size in
             let level = max(0.0, min(1.0, store.pet.dirtLevel)) * (1 - store.pet.bathProgress)
             guard level > 0.02 else { return }
             let spots: [(Double, Double, Double)] = [
-                (0.32, 0.42, 0.09), (0.62, 0.36, 0.07), (0.48, 0.62, 0.11),
-                (0.70, 0.58, 0.06), (0.38, 0.70, 0.07), (0.55, 0.50, 0.05)
+                (0.32, 0.42, 0.10), (0.62, 0.36, 0.08), (0.48, 0.62, 0.12),
+                (0.70, 0.58, 0.07), (0.38, 0.70, 0.08), (0.55, 0.50, 0.06)
             ]
             for spot in spots {
-                let rect = CGRect(
-                    x: size.width * spot.0 - size.width * spot.2 / 2,
-                    y: size.height * spot.1 - size.width * spot.2 / 2,
-                    width: size.width * spot.2,
-                    height: size.width * spot.2
-                )
-                ctx.fill(
-                    Path(ellipseIn: rect),
-                    with: .color(Color(red: 0.42, green: 0.31, blue: 0.20).opacity(level * 0.75))
-                )
+                let w = size.width * spot.2
+                let rect = CGRect(x: size.width * spot.0 - w / 2,
+                                  y: size.height * spot.1 - w / 2,
+                                  width: w, height: w)
+                ctx.fill(Path(ellipseIn: rect),
+                         with: .color(Color(red: 0.42, green: 0.31, blue: 0.20).opacity(level * 0.8)))
             }
         }
         .blendMode(.multiply)
         .allowsHitTesting(false)
     }
+
+    private var finishedBadge: some View {
+        VStack(spacing: 6) {
+            Text("洗好啦")
+                .font(.system(size: 22, weight: .heavy, design: .rounded))
+                .foregroundColor(.white)
+            Text("开心 +18%  ·  成长 +0.12 天  ·  花费 \(bathCost) 积分")
+                .font(.system(size: 11, weight: .semibold, design: .rounded))
+                .foregroundColor(Color(red: 0.6, green: 0.9, blue: 1))
+        }
+        .padding(.horizontal, 22)
+        .padding(.vertical, 16)
+        .background(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(Color.black.opacity(0.55))
+        )
+        .transition(.scale.combined(with: .opacity))
+    }
+
+    // MARK: 进度
 
     private var progressBar: some View {
         VStack(spacing: 6) {
@@ -470,7 +656,8 @@ struct BathView: View {
                     Capsule()
                         .fill(
                             LinearGradient(
-                                colors: [Color(red: 0.55, green: 0.86, blue: 0.98), Color(red: 0.36, green: 0.66, blue: 0.95)],
+                                colors: [Color(red: 0.55, green: 0.86, blue: 0.98),
+                                         Color(red: 0.36, green: 0.66, blue: 0.95)],
                                 startPoint: .leading,
                                 endPoint: .trailing
                             )
@@ -486,26 +673,32 @@ struct BathView: View {
         }
     }
 
+    // MARK: 底部
+
     private var footer: some View {
         Button {
             dismiss()
         } label: {
-            Text(finished ? "完成" : "先洗到这")
-                .font(.system(size: 13, weight: .bold, design: .rounded))
-                .foregroundColor(Color(red: 0.10, green: 0.14, blue: 0.18))
+            Text(finished ? "完成" : "下次再洗")
+                .font(.system(size: 14, weight: .bold, design: .rounded))
+                .foregroundColor(.white.opacity(0.9))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
-                .background(Color(red: 0.70, green: 0.90, blue: 0.98), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                .background(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(Color.white.opacity(0.12))
+                )
         }
-        .buttonStyle(PressableButtonStyle())
-        .padding(.bottom, 10)
     }
 
+    /// 宠物身子所在范围（画布里 240×240 居中）
     private func overPet(_ point: CGPoint, in size: CGSize) -> Bool {
-        let petCenter = CGPoint(x: size.width / 2, y: 175)
-        let dx = point.x - petCenter.x
-        let dy = point.y - petCenter.y
-        return (dx * dx + dy * dy) < 130 * 130
+        let center = CGPoint(x: size.width / 2, y: size.height / 2)
+        let rx = min(240, size.width) * 0.30
+        let ry = min(240, size.height) * 0.34
+        let dx = (point.x - center.x) / rx
+        let dy = (point.y - center.y) / ry
+        return dx * dx + dy * dy <= 1
     }
 }
 
@@ -635,3 +828,5 @@ struct StrokeHeartsView: View {
         .allowsHitTesting(false)
     }
 }
+
+

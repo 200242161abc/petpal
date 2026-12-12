@@ -277,6 +277,28 @@ extension PetState {
         max(0, Int(lifespanDays - ageDays))
     }
 
+    // MARK: 出门与睡觉（用真实行为驱动，不靠按钮）
+
+    /// 今天该出门的目标步数
+    var walkGoal: Int { 2000 }
+
+    var walkProgress: Double {
+        min(1, Double(stepsToday) / Double(max(1, walkGoal)))
+    }
+
+    var walkRemaining: Int {
+        max(0, walkGoal - stepsToday)
+    }
+
+    var walkedToday: Bool {
+        stepsToday >= walkGoal
+    }
+
+    /// 精力见底，该让手机息屏让它睡了
+    var needsSleep: Bool {
+        isAlive && !isSleeping && energy < 0.35
+    }
+
     // MARK: 时间流逝
 
     mutating func advance(to now: Date) {
@@ -584,8 +606,10 @@ extension PetState {
             bathProgress = 0
             hygiene = 1
             dirtAccum = 0
-            happiness = min(1, happiness + 0.12)
+            happiness = min(1, happiness + 0.18)
             vitality = min(1, vitality + 0.02)
+            // 洗完顺带长一点成长值（0.12 天），看得见的变化
+            growthBoost = min(2.0, growthBoost + 0.12)
             lastBathAt = Date()
             careCount += 1
             return true

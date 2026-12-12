@@ -5,6 +5,7 @@ struct ContentView: View {
     @ObservedObject private var store = PetStore.shared
     @ObservedObject private var weather = WeatherService.shared
     @ObservedObject private var steps = StepService.shared
+    @ObservedObject private var perms = PermissionCenter.shared
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var bob: CGFloat = 0
@@ -28,7 +29,7 @@ struct ContentView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let petSide = min(250, max(150, geo.size.height * 0.26))
+            let petSide = min(310, max(170, geo.size.height * 0.30))
 
             ZStack {
                 background
@@ -36,11 +37,14 @@ struct ContentView: View {
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 9) {
                         header
+                        if !perms.issues.isEmpty {
+                            PermissionCard(issues: perms.issues) { perms.openSettings() }
+                        }
                         GrowthCard(pet: store.pet)
                         petArea(side: petSide)
                         infoCard
                         statsCard
-                        actionRow
+                        careArea
                         if store.pet.isSick {
                             treatButton
                         }
@@ -72,13 +76,17 @@ struct ContentView: View {
                 LiveActivityManager.shared.startIfNeeded()
                 PetNotifier.shared.requestPermission()
                 PetNotifier.shared.scheduleReminders()
+                perms.askIfUndetermined()
             }
+            perms.refresh()
+            perms.autoOpenSettingsIfNeeded()
             refreshLiveNote()
             PetNotifier.shared.authorizationStatus { notifNote = $0 }
         }
         .onReceive(ticker) { _ in
             store.tick()
             randomBlink()
+            perms.refresh()
         }
         .onChange(of: weather.snapshot?.updatedAt) { _, _ in
             if let snapshot = weather.snapshot {
@@ -94,6 +102,8 @@ struct ContentView: View {
                 store.tick()
                 store.refreshSteps()
                 LiveActivityManager.shared.startIfNeeded()
+                perms.refresh()
+                perms.autoOpenSettingsIfNeeded()
                 refreshLiveNote()
                 PetNotifier.shared.scheduleReminders()
                 if Date().timeIntervalSince(weather.snapshot?.updatedAt ?? .distantPast) > 600 {
@@ -256,22 +266,37 @@ struct ContentView: View {
 
     private func petArea(side: CGFloat) -> some View {
         ZStack {
+            Circle()
+                .fill(
+                    RadialGradient(
+                        colors: [store.pet.species.patchColor.opacity(0.34), .clear],
+                        center: .center,
+                        startRadius: 4,
+                        endRadius: side * 0.52
+                    )
+                )
+                .frame(width: side * 1.08, height: side * 1.08)
+                .blur(radius: 14)
+
             Ellipse()
                 .fill(Color.black.opacity(0.45))
                 .frame(width: side * 0.5, height: 18)
                 .blur(radius: 9)
                 .offset(y: side * 0.36)
 
-            PixelPetView(
+            AnimatedPetView(
                 species: store.pet.species,
                 stage: store.pet.stage,
-                mood: store.pet.mood,
-                bob: bob,
-                blink: blink,
+                mood: store.strokePoint != nil && !store.pet.isSleeping ? .happy : store.pet.mood,
                 sprite: store.pet.customSprite,
-                energy: store.pet.energy
+                energy: store.pet.energy,
+                size: side,
+                reactionTick: store.reactionTick
             )
-            .frame(width: side, height: side)
+
+            PetFxBurst(kind: store.fxKind, trigger: store.fxTick, spread: side * 0.32)
+                .frame(width: side, height: side)
+                .offset(y: -side * 0.05)
 
             if store.pet.isSleeping {
                 sleepZ(side: side)
@@ -302,12 +327,15 @@ struct ContentView: View {
     }
 
     private func sleepZ(side: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text("z").font(.system(size: 12, weight: .bold, design: .rounded))
-            Text("Z").font(.system(size: 18, weight: .bold, design: .rounded))
+        TimelineView(.periodic(from: .now, by: 2.4)) { ctx in
+            PetFxBurst(
+                kind: .zzz,
+                trigger: Int(ctx.date.timeIntervalSince1970 / 2.4),
+                spread: 30
+            )
+            .frame(width: 60, height: 60)
+            .offset(x: side * 0.26, y: -side * 0.24)
         }
-        .foregroundColor(Palette.text.opacity(0.6))
-        .offset(x: side * 0.30, y: -side * 0.30)
     }
 
     private func feedbackBubble(_ text: String, side: CGFloat) -> some View {
@@ -408,48 +436,47 @@ struct ContentView: View {
 
     private var statsCard: some View {
         VStack(spacing: 8) {
-            StatBar(icon: "fork.knife", title: "饱食", value: store.pet.hunger, tint: Palette.hunger)
-            StatBar(icon: "heart.fill", title: "心情", value: store.pet.happiness, tint: Palette.mood)
-            StatBar(icon: "bolt.fill", title: "精力", value: store.pet.energy, tint: Palette.energy)
-            StatBar(icon: "drop.fill", title: "清洁", value: store.pet.hygiene, tint: Palette.clean)
+            HStack(spacing: 8) {
+                StatTile(icon: "fork.knife", title: "饱食", value: store.pet.hunger, tint: Palette.hunger)
+                StatTile(icon: "heart.fill", title: "心情", value: store.pet.happiness, tint: Palette.mood)
+            }
+            HStack(spacing: 8) {
+                StatTile(icon: "bolt.fill", title: "精力", value: store.pet.energy, tint: Palette.energy)
+                StatTile(icon: "drop.fill", title: "清洁", value: store.pet.hygiene, tint: Palette.clean)
+            }
             StatBar(
                 icon: "cross.case.fill",
                 title: "体质",
                 value: store.pet.vitality,
                 tint: Color(red: 0.56, green: 0.82, blue: 0.55)
             )
+            .padding(.horizontal, 3)
+            .padding(.top, 3)
         }
-        .padding(.horizontal, 13)
-        .padding(.vertical, 12)
-        .glassCard(radius: 20)
+        .padding(12)
+        .glassCard(radius: 22)
     }
 
     // MARK: 操作
 
-    private var actionRow: some View {
-        HStack(spacing: 7) {
-            ActionButton(icon: "fork.knife", title: "喂食", tint: Palette.hunger) {
-                if store.pet.foodCount > 0 {
-                    showFeed = true
-                } else {
-                    showShop = true
+    private var careArea: some View {
+        VStack(spacing: 9) {
+            WalkCard(pet: store.pet)
+            BedtimeCard(pet: store.pet)
+            HStack(spacing: 8) {
+                ActionButton(icon: "fork.knife", title: "添饭", tint: Palette.hunger) {
+                    if store.pet.foodCount > 0 {
+                        showFeed = true
+                    } else {
+                        showShop = true
+                    }
                 }
-            }
-            ActionButton(icon: "hand.tap.fill", title: "摸摸", tint: Palette.mood) {
-                store.pat()
-            }
-            ActionButton(
-                icon: store.pet.isSleeping ? "sun.max.fill" : "moon.fill",
-                title: store.pet.isSleeping ? "叫醒" : "睡觉",
-                tint: Palette.energy
-            ) {
-                store.toggleSleep()
-            }
-            ActionButton(icon: "shower.fill", title: "洗澡", tint: Palette.clean) {
-                showBath = true
-            }
-            ActionButton(icon: "shippingbox.fill", title: "铲屎", tint: Color(red: 0.85, green: 0.72, blue: 0.52)) {
-                showLitter = true
+                ActionButton(icon: "shower.fill", title: "洗澡", tint: Palette.clean) {
+                    showBath = true
+                }
+                ActionButton(icon: "shippingbox.fill", title: "铲砂", tint: Color(red: 0.85, green: 0.72, blue: 0.52)) {
+                    showLitter = true
+                }
             }
         }
     }
@@ -540,8 +567,64 @@ struct ContentView: View {
     }
 }
 
+// MARK: - 数值小方块
+
+struct StatTile: View {
+
+    let icon: String
+    let title: String
+    let value: Double
+    let tint: Color
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack(spacing: 5) {
+                Image(systemName: icon)
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundColor(tint)
+
+                Text(title)
+                    .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                    .foregroundColor(Palette.sub)
+
+                Spacer(minLength: 0)
+
+                Text("\(Int(value * 100))")
+                    .font(.system(size: 12.5, weight: .bold, design: .rounded))
+                    .foregroundColor(tint)
+                    .monospacedDigit()
+            }
+
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(Color.white.opacity(0.10))
+                    Capsule()
+                        .fill(
+                            LinearGradient(
+                                colors: [tint.opacity(0.72), tint],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                        .frame(width: max(5, geo.size.width * CGFloat(min(1, max(0, value)))))
+                }
+            }
+            .frame(height: 6)
+        }
+        .padding(.horizontal, 11)
+        .padding(.vertical, 10)
+        .background(
+            Color.white.opacity(0.045),
+            in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+        )
+        .animation(.easeOut(duration: 0.35), value: value)
+    }
+}
+
 struct ContentView_Previews: PreviewProvider {
     static var previews: some View {
         ContentView()
     }
 }
+

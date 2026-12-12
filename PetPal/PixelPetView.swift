@@ -5,22 +5,26 @@ import UIKit
 
 extension PetSpecies {
 
-    var coatColor: Color { Color(red: 0.97, green: 0.94, blue: 0.88) }
-    var coatShade: Color { Color(red: 0.84, green: 0.75, blue: 0.64) }
-    var patchColor: Color { Color(red: 0.72, green: 0.51, blue: 0.32) }
+    var coatColor: Color { Color(red: 0.98, green: 0.97, blue: 0.94) }
+    var coatShade: Color { Color(red: 0.89, green: 0.86, blue: 0.81) }
+    var patchColor: Color { Color(red: 0.93, green: 0.71, blue: 0.36) }
     var patchDeep: Color { Color(red: 0.60, green: 0.40, blue: 0.24) }
-    var lineColor: Color { Color(red: 0.20, green: 0.12, blue: 0.08) }
-    var eyeColor: Color { Color(red: 0.09, green: 0.27, blue: 0.40) }
-    var noseColor: Color { Color(red: 0.51, green: 0.29, blue: 0.23) }
-    var blushColor: Color { Color(red: 0.95, green: 0.67, blue: 0.64) }
-    var innerEarColor: Color { Color(red: 0.89, green: 0.60, blue: 0.54) }
+    var lineColor: Color { Color(red: 0.24, green: 0.18, blue: 0.16) }
+    var eyeColor: Color { Color(red: 0.17, green: 0.13, blue: 0.12) }
+    var noseColor: Color { Color(red: 0.88, green: 0.57, blue: 0.56) }
+    var blushColor: Color { Color(red: 0.96, green: 0.74, blue: 0.72) }
+    var innerEarColor: Color { Color(red: 0.89, green: 0.75, blue: 0.66) }
     var shineColor: Color { Color(red: 1.0, green: 1.0, blue: 1.0) }
+    /// 红项圈
+    var collarColor: Color { Color(red: 0.80, green: 0.24, blue: 0.22) }
+    /// 绿铃铛
+    var bellColor: Color { Color(red: 0.49, green: 0.76, blue: 0.41) }
 }
 
 // MARK: - 色调
 
 enum PetTone {
-    case coat, shade, patch, line, eye, shine, nose, blush, innerEar, wrinkle
+    case coat, shade, patch, line, eye, shine, nose, blush, innerEar, wrinkle, collar, bell
 }
 
 // MARK: - 40×40 点阵画布
@@ -118,7 +122,8 @@ final class PetGrid {
         for r in 0..<PetGrid.size {
             for c in 0..<PetGrid.size {
                 guard let t = snapshot[r][c] else { continue }
-                if t == .eye || t == .shine || t == .nose || t == .blush || t == .line || t == .wrinkle {
+                if t == .eye || t == .shine || t == .nose || t == .blush || t == .line || t == .wrinkle
+                    || t == .collar || t == .bell {
                     continue
                 }
                 func solid(_ rr: Int, _ cc: Int) -> Bool {
@@ -135,8 +140,11 @@ final class PetGrid {
 
 // MARK: - 内置猫 / 狗
 
+import SwiftUI
+
 enum PetArtBuilder {
 
+    /// 参考图造型：白猫 + 深棕粗轮廓 + 红项圈绿铃铛 + 左侧橘白卷尾 + 爪部橘纹
     static func grid(species: PetSpecies,
                      stage: PetStage,
                      mood: PetMood,
@@ -145,43 +153,49 @@ enum PetArtBuilder {
 
         let isDog = species == .dog
         let sleeping = mood == .sleeping
-        let lift: CGFloat = sleeping ? 2.4 : 0.0
-
-        let hs: CGFloat = stage == .baby ? 1.12 : (stage == .child ? 1.03 : (stage == .elder ? 0.97 : 1.0))
-        let bs: CGFloat = stage == .baby ? 0.86 : (stage == .child ? 0.94 : 1.0)
+        let lift: CGFloat = sleeping ? 1.6 : 0.0
+        let k: CGFloat = stage == .baby ? 0.86 : (stage == .child ? 0.94 : (stage == .elder ? 0.97 : 1.0))
 
         let g = PetGrid()
-        let cx: CGFloat = 19.5
-        let headCy: CGFloat = 13.0 + lift
-        let headRx: CGFloat = 9.0 * hs
-        let headRy: CGFloat = 6.6 * hs
+        let cx: CGFloat = 20.6
+        let headCy: CGFloat = 12.0 + lift
+        let headRx: CGFloat = 9.0 * k
+        let headRy: CGFloat = 6.4 * k
         let headTop: CGFloat = headCy - headRy
-        let headBottom: CGFloat = headCy + headRy
-        let bodyTop: CGFloat = headCy + 3.0
-        let bodyBottom: CGFloat = 30.8 + (sleeping ? 1.0 : 0.0)
+        let bodyTop: CGFloat = headCy + 4.2
+        let bodyBottom: CGFloat = 30.8
 
-        // 尾巴（先画，压在身体后面）
+        // 尾巴：圆弧形的橘白条纹卷尾，贴在身体左下
         let tailUp = energy > 0.55 || mood == .happy
-        let tail: [(CGFloat, CGFloat, CGFloat)] = [
-            (cx + 9.6 * bs, 28.6, 2.5),
-            (cx + 11.8 * bs, 26.6, 2.3),
-            (cx + 12.6 * bs, tailUp ? 23.8 : 24.8, 2.0),
-            (cx + 11.4 * bs, tailUp ? 21.0 : 22.8, 1.7),
-            (cx + 9.8 * bs, tailUp ? 19.6 : 21.6, 1.5)
-        ]
-        for t in tail {
-            g.ellipse(t.0, t.1, t.2, t.2, .patch)
+        var tailR: CGFloat = 2.6
+        for i in 0..<10 {
+            let ang = (98.0 + Double(i) * (tailUp ? 13.0 : 11.0)) * Double.pi / 180.0
+            let ex = cx - 9.4 * k + 4.3 * k * CGFloat(cos(ang))
+            let ey = 26.3 + 4.3 * k * CGFloat(sin(ang)) * 1.02
+            g.ellipse(ex, ey, tailR * k, tailR * k, .coat)
+            tailR -= 0.05
+        }
+        for r in 0..<PetGrid.size {
+            for c in 0..<PetGrid.size {
+                guard let tone = g.cells[r][c], tone == .coat else { continue }
+                if r % 4 <= 1 && CGFloat(c) + 0.5 < cx - 5 {
+                    g.cells[r][c] = .patch
+                }
+            }
         }
 
-        // 身体
+        // 身体：下宽上窄的坐姿
         for r in 0..<PetGrid.size {
             for c in 0..<PetGrid.size {
                 let x = CGFloat(c) + 0.5
                 let y = CGFloat(r) + 0.5
-                guard y >= bodyTop, y <= bodyBottom else { continue }
-                let t = (y - bodyTop) / max(1.0, bodyBottom - bodyTop)
-                var half = (6.2 + 2.6 * t) * bs
-                if y > bodyBottom - 1.4 { half -= 0.7 }
+                guard y >= bodyTop - 0.5, y <= bodyBottom else { continue }
+                let t = max(0, (y - bodyTop) / (bodyBottom - bodyTop))
+                var half = (6.0 + 5.2 * pow(t, 0.7)) * k
+                if y > bodyBottom - 2.0 {
+                    let d = (y - (bodyBottom - 2.0)) / 2.0
+                    half -= 1.6 * d * d
+                }
                 if abs(x - cx) <= half {
                     g.cells[r][c] = .coat
                 }
@@ -190,148 +204,101 @@ enum PetArtBuilder {
 
         // 头
         g.ellipse(cx, headCy, headRx, headRy, .coat)
-        g.rect(cx - headRx + 2.8, headTop + 0.8, cx + headRx - 2.8, headCy + headRy * 0.2, .coat)
-        g.rect(cx - headRx * 0.8, headCy - 0.4, cx + headRx * 0.8, headBottom - 0.6, .coat)
+        g.rect(cx - headRx + 1.8, headTop + 0.8, cx + headRx - 1.8, headCy + headRy * 0.3, .coat)
 
         // 耳朵
         if isDog {
             for s in [-1.0, 1.0] {
-                let ex = cx + CGFloat(s) * 8.8 * hs
-                g.ellipse(ex, headCy + 0.8, 3.0 * hs, 5.4 * hs, .patch)
-                g.ellipse(ex, headCy + 1.2, 1.3 * hs, 3.0 * hs, .innerEar)
+                let ex = cx + CGFloat(s) * 8.2 * k
+                g.ellipse(ex, headCy - 0.6, 2.8 * k, 4.6 * k, .coat)
+                g.ellipse(ex, headCy - 0.2, 1.4 * k, 2.6 * k, .innerEar)
             }
         } else {
             for s in [-1.0, 1.0] {
-                let a = (cx + CGFloat(s) * 9.2 * hs, headCy - 2.0 * hs)
-                let top = (cx + CGFloat(s) * 8.2 * hs, headTop - 6.6 * hs)
-                let b = (cx + CGFloat(s) * 2.4 * hs, headCy - 5.2 * hs)
-                let tri = [a, top, b]
-                g.triangle(tri, .patch)
-                g.triangle(PetGrid.shrink(tri, 0.30), .innerEar)
+                let a = (cx + CGFloat(s) * 6.6 * k, headTop + 2.2)
+                let b = (cx + CGFloat(s) * 1.8 * k, headTop + 2.2)
+                let tip = (cx + CGFloat(s) * 5.8 * k, headTop - 4.6 * k)
+                let tri = [a, tip, b]
+                g.triangle(tri, .coat)
+                g.triangle(PetGrid.shrink(tri, 0.44), .innerEar)
             }
         }
 
-        // 两耳之间挖出 M 形缺口——这是「像不像猫」的关键
+        // 两耳之间的浅凹
         for r in 0..<PetGrid.size {
             for c in 0..<PetGrid.size {
                 guard g.cells[r][c] != nil else { continue }
                 let x = CGFloat(c) + 0.5
                 let y = CGFloat(r) + 0.5
-                if abs(x - cx) <= 3.4 && y <= headTop + 2.6 {
+                if abs(x - cx) <= 1.2 && y <= headTop - 1.2 {
                     g.cells[r][c] = nil
                 }
             }
         }
 
-        // 头顶棕色小帽
-        if !isDog {
-            for r in 0..<PetGrid.size {
-                for c in 0..<PetGrid.size {
-                    guard g.cells[r][c] == .coat else { continue }
-                    if CGFloat(r) + 0.5 <= headCy - 3.7 {
-                        g.cells[r][c] = .patch
-                    }
-                }
-            }
-        }
-
-        // 脸
-        let faceCy = headCy + 2.0
-        g.ellipse(cx, faceCy, 6.9 * hs, 5.6 * hs, .coat)
-
-        // 帽檐与脸之间压一条深色分界，轮廓更清楚
-        let snapshot = g.cells
-        for r in 0..<PetGrid.size {
-            for c in 0..<PetGrid.size {
-                guard snapshot[r][c] == .patch else { continue }
-                for d in [(-1, 0), (1, 0), (0, -1), (0, 1)] {
-                    let rr = r + d.0
-                    let cc = c + d.1
-                    guard rr >= 0, rr < PetGrid.size, cc >= 0, cc < PetGrid.size else { continue }
-                    if snapshot[rr][cc] == .coat {
-                        g.cells[r][c] = .line
-                        break
-                    }
-                }
-            }
-        }
-
-        // 前爪
-        let pawUp = mood == .happy && energy > 0.5
-        let pawY = pawUp ? bodyBottom - 5.0 : bodyBottom - 1.4
-        for s in [-1.0, 1.0] {
-            g.ellipse(cx + CGFloat(s) * 3.3, pawY, 2.7, 2.0, .line)
-        }
-        for s in [-1.0, 1.0] {
-            g.ellipse(cx + CGFloat(s) * 3.3, pawY, 1.9, 1.3, .shade)
-        }
-        // 两腿之间的缝
-        for r in 0..<PetGrid.size {
-            for c in 0..<PetGrid.size {
-                let x = CGFloat(c) + 0.5
-                let y = CGFloat(r) + 0.5
-                if y > bodyBottom - 3.0 && abs(x - cx) <= 0.9 {
-                    g.cells[r][c] = nil
-                }
-            }
-        }
+        g.outline()
 
         // 眼睛
-        let eyeY = faceCy - 1.2
-        let closed = blink || sleeping || mood == .sleepy || mood == .sleeping
+        let eyeY = headCy + 1.4
+        let closed = blink || sleeping || mood == .sleepy
         for s in [-1.0, 1.0] {
-            let ex = cx + CGFloat(s) * 4.3 * hs
+            let ex = cx + CGFloat(s) * 3.6 * k
             if closed {
                 for i in -1...1 {
                     g.set(ex + CGFloat(i), eyeY, .eye)
                 }
             } else {
-                for dx in -1...1 {
-                    for dy in -1...1 {
-                        g.set(ex + CGFloat(dx), eyeY + CGFloat(dy), .eye)
+                for dx in 0...1 {
+                    for dy in 0...1 {
+                        g.set(ex + CGFloat(dx) - 0.5, eyeY + CGFloat(dy) - 0.5, .eye)
                     }
                 }
-                g.set(ex - 1, eyeY - 1, .shine)
             }
-        }
-
-        // 鼻子
-        let noseY = faceCy + 1.4
-        g.set(cx, noseY, .nose)
-        g.set(cx + 1, noseY, .nose)
-
-        // 嘴
-        switch mood {
-        case .sad, .sick, .dirty:
-            g.set(cx - 1.5, noseY + 2, .nose)
-            g.set(cx + 2.5, noseY + 2, .nose)
-        case .hungry:
-            g.set(cx - 0.5, noseY + 2, .nose)
-            g.set(cx + 1.5, noseY + 2, .nose)
-        default:
-            g.set(cx - 1.5, noseY + 1, .nose)
-            g.set(cx - 0.5, noseY + 2, .nose)
-            g.set(cx + 1.5, noseY + 2, .nose)
-            g.set(cx + 2.5, noseY + 1, .nose)
         }
 
         // 腮红
         if mood == .happy || mood == .content {
-            for dx in [-5.6, -4.6, 4.6, 5.6] {
-                g.set(cx + CGFloat(dx), eyeY + 1.5, .blush)
+            for s in [-1.0, 1.0] {
+                g.set(cx + CGFloat(s) * 6.2 * k, eyeY + 1.6, .blush)
             }
+        }
+
+        // 小鼻子
+        let noseY = eyeY + 2.2
+        g.set(cx, noseY, .nose)
+
+        // 嘴：只在难过 / 生病时露出
+        switch mood {
+        case .sad, .sick, .dirty:
+            g.set(cx - 1.4, noseY + 1.6, .nose)
+            g.set(cx + 1.4, noseY + 1.6, .nose)
+        case .hungry:
+            g.set(cx - 0.6, noseY + 1.6, .nose)
+            g.set(cx + 0.6, noseY + 1.6, .nose)
+        default:
+            break
+        }
+
+        // 红项圈 + 绿铃铛
+        let collarY = headCy + headRy - 0.2
+        g.rect(cx - 5.6 * k, collarY - 0.5, cx + 5.6 * k, collarY + 0.7, .collar)
+        g.rect(cx - 1.3, collarY + 1.1, cx + 1.3, collarY + 2.7, .bell)
+
+        // 前爪橘纹
+        for s in [-1.0, 1.0] {
+            let px = cx + CGFloat(s) * 3.6 * k
+            g.rect(px - 1.3, bodyBottom - 2.0, px + 1.3, bodyBottom - 1.2, .patch)
         }
 
         // 老年抬头纹
         if stage == .elder {
             for s in [-1.0, 1.0] {
                 for dx in -1...1 {
-                    g.set(cx + CGFloat(s) * 3.0 + CGFloat(dx), eyeY - 2.4, .wrinkle)
+                    g.set(cx + CGFloat(s) * 3.0 + CGFloat(dx), eyeY - 2.6, .wrinkle)
                 }
             }
         }
 
-        g.outline()
         return g
     }
 }
@@ -380,7 +347,7 @@ struct PixelPetView: View {
                 }
             }
             let order: [PetTone] = [.coat, .shade, .patch, .innerEar, .wrinkle,
-                                    .blush, .nose, .eye, .shine, .line]
+                                    .collar, .bell, .blush, .nose, .eye, .shine, .line]
             for tone in order {
                 if let path = paths[tone] {
                     ctx.fill(path, with: .color(color(for: tone)))
@@ -473,6 +440,10 @@ struct PixelPetView: View {
             return species.blushColor
         case .innerEar:
             return species.innerEarColor
+        case .collar:
+            return species.collarColor
+        case .bell:
+            return species.bellColor
         case .wrinkle:
             return species.lineColor.opacity(0.6)
         }
@@ -492,4 +463,7 @@ struct PixelPetView: View {
                      blue: Double(b1 + (b2 - b1) * t))
     }
 }
+
+
+
 

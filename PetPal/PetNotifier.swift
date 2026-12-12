@@ -38,12 +38,17 @@ final class PetNotifier {
 
     func scheduleReminders() {
         center.removePendingNotificationRequests(withIdentifiers: [
-            "petpal.daily", "petpal.feed.morning", "petpal.feed.evening", "petpal.litter"
+            "petpal.daily", "petpal.feed.morning", "petpal.feed.evening",
+            "petpal.litter", "petpal.walk", "petpal.sleep"
         ])
 
         add(id: "petpal.feed.morning", hour: 8, minute: 30,
             title: "该喂早饭啦",
             body: "小家伙的碗空了，用步数积分换点吃的吧")
+
+        add(id: "petpal.walk", hour: 12, minute: 30,
+            title: "带你和小猫出去走两步",
+            body: "今天还差一些步数，走够 2000 步它就开心又长个儿")
 
         add(id: "petpal.feed.evening", hour: 19, minute: 30,
             title: "晚饭时间到了",
@@ -53,9 +58,9 @@ final class PetNotifier {
             title: "铲猫砂时间",
             body: "猫砂该铲了，不然它会不开心")
 
-        add(id: "petpal.daily", hour: 20, minute: 0,
-            title: "小家伙在等你",
-            body: "摸摸它、陪它走两步，成长值会涨得更快")
+        add(id: "petpal.sleep", hour: 22, minute: 40,
+            title: "该睡了，它也困了",
+            body: "放下手机、把屏幕熄掉，这段不用的时间会换成它的精力")
     }
 
     private func add(id: String, hour: Int, minute: Int, title: String, body: String) {
@@ -94,3 +99,4 @@ final class PetNotifier {
         ))
     }
 }
+
